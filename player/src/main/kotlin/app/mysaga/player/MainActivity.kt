@@ -1,107 +1,70 @@
 package app.mysaga.player
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.content.IntentFilter
+import android.hardware.usb.UsbManager
 import android.os.Bundle
-import android.util.TypedValue
-import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import android.widget.Toast
 
-/** One screen: what the player can do on the left, and the apps that can be opened on the right. */
+const val PAGE_HOME = 0
+const val PAGE_APPS = 1
+const val PAGE_CHECK = 2
+
+/** Puts the three pages and the bar together, and keeps the time and the USB line fresh. */
 class MainActivity : Activity() {
+    private lateinit var pager: Pager
+    private lateinit var home: HomePage
+    private lateinit var apps: AppsPage
+
+    private val changes = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = home.refresh()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        show()
-    }
+        pager = Pager(this)
+        home = HomePage(this) { pager.goTo(it) }
+        apps = AppsPage(this)
+        val check = CheckPage(this)
+        val bar = BottomBar(this, listOf("Home", "Apps", "Check")) { pager.goTo(it) }
 
-    private fun show() {
-        val report = column()
-        report.addView(text("Saga Player Check", 24f, ACCENT))
-        for (finding in PlayerReport(this).findings()) report.addView(row(finding))
-        report.addView(button("Check again") { show() })
+        for (page in listOf(home, apps, check)) pager.addView(page)
+        pager.onMove = bar::moveTo
+        pager.onMeasured = check::showSmoothness
 
-        val apps = column()
-        apps.addView(text("Open an app", 24f, ACCENT))
-        // The player's own home screen doesn't show added apps, so they can be opened from here.
-        for ((name, open) in installedApps()) apps.addView(button(name) { start(open) })
-
-        setContentView(LinearLayout(this).apply {
-            setBackgroundColor(BACKGROUND)
-            addView(scroll(report), LinearLayout.LayoutParams(0, MATCH_PARENT, 3f))
-            addView(scroll(apps), LinearLayout.LayoutParams(0, MATCH_PARENT, 2f))
+        setContentView(column().apply {
+            addView(pager, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(76)))
         })
+        home.arrive()
+        check.load()
     }
 
-    private fun installedApps(): List<Pair<String, Intent>> {
-        val launchable = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return packageManager.queryIntentActivities(launchable, 0)
-            .filter { it.activityInfo.packageName != packageName }
-            .map { app ->
-                val open = Intent(launchable)
-                    .setClassName(app.activityInfo.packageName, app.activityInfo.name)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                app.loadLabel(packageManager).toString() to open
-            }
-            .sortedBy { (name, _) -> name.lowercase() }
+    override fun onStart() {
+        super.onStart()
+        registerReceiver(changes, IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+        })
+        home.refresh()
+        apps.load() // an app may have been added since
     }
 
-    private fun start(app: Intent) {
-        try {
-            startActivity(app)
-        } catch (error: RuntimeException) { // Not found, or the player doesn't allow it
-            Toast.makeText(this, "This app can't be opened", Toast.LENGTH_LONG).show()
-        }
+    override fun onStop() {
+        super.onStop()
+        unregisterReceiver(changes)
     }
 
-    // --- small helpers to build the screen ---
-
-    private fun row(finding: Finding) = LinearLayout(this).apply {
-        setPadding(0, dp(5), 0, dp(5))
-        addView(text(finding.name, 16f, MUTED), LinearLayout.LayoutParams(0, WRAP_CONTENT, 2f))
-        val color = when (finding.good) {
-            true -> GOOD
-            false -> BAD
-            null -> Color.WHITE
-        }
-        addView(text(finding.value, 16f, color), LinearLayout.LayoutParams(0, WRAP_CONTENT, 3f))
-    }
-
-    private fun column() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(12), dp(16), dp(12))
-    }
-
-    private fun scroll(content: View) = ScrollView(this).apply { addView(content) }
-
-    private fun text(value: String, size: Float, color: Int) = TextView(this).apply {
-        text = value
-        textSize = size
-        setTextColor(color)
-    }
-
-    private fun button(label: String, onClick: () -> Unit) = Button(this).apply {
-        text = label
-        textSize = 16f
-        setTextColor(Color.WHITE)
-        setOnClickListener { onClick() }
-    }
-
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
-
-    private companion object {
-        val BACKGROUND = Color.parseColor("#0A0E12")
-        val ACCENT = Color.parseColor("#5EEAD4")
-        val MUTED = Color.parseColor("#8AA3A8")
-        val GOOD = Color.parseColor("#4ADE80")
-        val BAD = Color.parseColor("#FBBF24")
+    /** Back goes to the home page first, and then out of the app. */
+    @Deprecated("The newer way needs Android 13")
+    override fun onBackPressed() {
+        if (pager.page == PAGE_HOME) super.onBackPressed() else pager.goTo(PAGE_HOME)
     }
 }

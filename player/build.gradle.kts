@@ -18,8 +18,8 @@ android {
         applicationId = "app.mysaga.player"
         minSdk = 17 // Android 4.2.2, the version on the Saga's player
         targetSdk = 17
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -44,4 +44,8 @@ android {
 
     // Installed by cable, never through the Play Store, which is what this check is about.
     lint { disable += "ExpiredTargetSdkVersion" }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }
