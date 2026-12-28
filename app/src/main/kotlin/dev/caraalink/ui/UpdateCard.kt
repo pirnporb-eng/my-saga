@@ -3,8 +3,12 @@ package dev.caraalink.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
@@ -12,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +30,7 @@ import dev.caraalink.update.UpdateStep
 import dev.caraalink.update.Updater
 import dev.caraalink.update.sizeText
 
-/** Shown when there is a new version. [onLater] is null in Settings, where the card always stays. */
+/** Shown when there is a new version. [onLater] is null when it can't be put off. */
 @Composable
 fun UpdateCard(updater: Updater, version: NewVersion, onLater: (() -> Unit)?) {
     Card(
@@ -59,6 +64,21 @@ fun UpdateCard(updater: Updater, version: NewVersion, onLater: (() -> Unit)?) {
                     TextButton(onClick = updater::cancel) { Text(stringResource(R.string.cancel)) }
                 }
             }
+        }
+    }
+}
+
+/** The whole screen, until the new version is in. When it doesn't work, for example without internet, the app can still be used. */
+@Composable
+fun UpdateScreen(updater: Updater, version: NewVersion) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.update_needed), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(8.dp))
+            Text(stringResource(R.string.update_needed_why), modifier = Modifier.padding(horizontal = 8.dp))
+            UpdateCard(updater, version, onLater = if (updater.message != null) updater::hide else null)
         }
     }
 }

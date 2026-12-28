@@ -80,7 +80,7 @@ fun rememberServerRunning(): Boolean {
 }
 
 @Composable
-private fun rememberConnection(): ConnectionSnapshot {
+internal fun rememberConnection(): ConnectionSnapshot {
     var snapshot by remember { mutableStateOf(ConnectionStateHolder.snapshot) }
     DisposableEffect(Unit) {
         val main = Handler(Looper.getMainLooper())
@@ -175,9 +175,6 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Spacer(Modifier.height(8.dp))
-                // Not while driving: an update closes the app.
-                val newVersion = updater.newVersion
-                if (newVersion != null && updater.isOnHomeScreen && !carConnected) UpdateCard(updater, newVersion, onLater = updater::hide)
                 StatusPanel(tone, icon, title, body)
                 if (state == HomeState.NEEDS_TAP) MenuHint(stringResource(R.string.menu_start_server))
                 if (state == HomeState.NOT_RESPONDING) MenuHint(stringResource(R.string.menu_stop_server), stringResource(R.string.menu_start_server))

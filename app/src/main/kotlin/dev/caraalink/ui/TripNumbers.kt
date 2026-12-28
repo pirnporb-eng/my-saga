@@ -6,10 +6,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -49,6 +53,8 @@ private fun NumberRow(shape: Shape, name: String, metres: Double?, save: (km: Do
     )
     val answer = typed ?: return
     val km = kilometres(answer)
+    val field = remember { FocusRequester() }
+    LaunchedEffect(Unit) { field.requestFocus() } // the keyboard is there at once
     AlertDialog(
         onDismissRequest = { typed = null },
         title = { Text(name) },
@@ -57,6 +63,7 @@ private fun NumberRow(shape: Shape, name: String, metres: Double?, save: (km: Do
                 answer,
                 onValueChange = { typed = it.take(9) },
                 label = { Text(stringResource(R.string.trips_ask)) },
+                modifier = Modifier.focusRequester(field),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )

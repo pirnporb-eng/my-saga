@@ -58,6 +58,10 @@ class UsbLinkForegroundService : Service() {
     private var pendingAccessory: UsbAccessory? = null
     private var resumeActiveMode: ((UsbAccessory) -> Unit)? = null
     private var detachStopRunnable: Runnable? = null
+
+    /** The car showed a picture at least once, so this was a real drive. */
+    @Volatile private var hadCar = false
+
     // Confirmed from real logs (chatgpt-status.md "EIO" findings): the
     // Mirror transport dies with "read failed: EIO" after sustained use,
     // at a different request count every time -- not a fixed timeout or
@@ -95,6 +99,7 @@ class UsbLinkForegroundService : Service() {
             handler.post { onWirelessStreaming() }
         }
         if (it.phase == ConnectionPhase.STREAMING) {
+            hadCar = true
             handler.post { transportReconnectAttempts = 0 }
             AppSettings.setCarConnectedOnce(this)
         }
@@ -289,6 +294,7 @@ class UsbLinkForegroundService : Service() {
         sniffer?.stop()
         adbProbe?.stop()
         releaseWakeLock()
+        if (hadCar) dev.caraalink.aa.AndroidAutoServer.remindToStop(applicationContext)
         super.onDestroy()
     }
 

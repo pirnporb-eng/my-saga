@@ -7,6 +7,8 @@
 - Six themes for the car's home screen: Aurora, Midnight, Ocean, Forest, Sunset and Racing. Choose one on the car or in the app's Settings
 - Speedometer page with a dial, this drive, Trip A and B with reset, and an odometer. Type in your own starting numbers in the app's Settings
 - Tap the music box to open Android Auto at your current music app
+- A reminder to stop Android Auto's head unit server after the drive, to save battery
+- From the next version on, the app asks you to update before you go on. Never while the car is connected
 
 ## [0.4.1] - 2026-12-28
 

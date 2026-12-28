@@ -43,6 +43,19 @@ object AndroidAutoServer {
     }
 
     fun notifyNeedsTap(context: Context, notResponding: Boolean = false) {
+        val title = if (notResponding) R.string.notif_not_responding_title else R.string.notif_needs_tap_title
+        val text = if (notResponding) R.string.notif_not_responding_text else R.string.notif_needs_tap_text
+        notify(context, title, text)
+    }
+
+    /** After the drive. Only Android Auto itself can stop its server, so this takes the driver to the right place. */
+    fun remindToStop(context: Context) {
+        Thread {
+            if (isRunning()) notify(context, R.string.notif_still_on_title, R.string.notif_still_on_text)
+        }.start()
+    }
+
+    private fun notify(context: Context, title: Int, text: Int) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_HIGH),
@@ -50,8 +63,6 @@ object AndroidAutoServer {
         val open = settingsIntent(context)?.let {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
-        val title = if (notResponding) R.string.notif_not_responding_title else R.string.notif_needs_tap_title
-        val text = if (notResponding) R.string.notif_not_responding_text else R.string.notif_needs_tap_text
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_bridge)
             .setContentTitle(context.getString(title))

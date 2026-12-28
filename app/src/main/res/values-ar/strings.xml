@@ -127,6 +127,10 @@
     <string name="trips_not_set">غير محدد</string>
     <string name="trips_ask">كيلومترات</string>
     <string name="trips_save">حفظ</string>
+    <string name="update_needed">حدّث My Saga للمتابعة</string>
+    <string name="update_needed_why">يوجد إصدار جديد. حدّث والهاتف غير موصول بالسيارة.</string>
+    <string name="notif_still_on_title">انتهت الرحلة؟ وفّر البطارية</string>
+    <string name="notif_still_on_text">خادم Android Auto ما زال يعمل. اضغط هنا، ثم ⋮ ← Stop head unit server.</string>
     <string name="themes_title">سمات شاشة السيارة</string>
     <string name="themes_body">للشاشة الرئيسية في السيارة. تتغيّر فورًا.</string>
     <string name="songs_title">أسماء الأغاني على شاشة السيارة</string>

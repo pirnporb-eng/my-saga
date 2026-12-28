@@ -43,8 +43,8 @@ class Updater(
         private set
     private var isHidden by mutableStateOf(false)
 
-    /** After "Later", the update only shows in Settings, until the app is opened again. */
-    val isOnHomeScreen: Boolean get() = newVersion != null && !isHidden
+    /** The app waits for the update. Only after a failed try can it be put off, until the app is opened again. */
+    val isNeeded: Boolean get() = newVersion != null && !isHidden
 
     /** The first time, Android asks the driver to allow installs from this app. */
     fun needsPermission(): Boolean = !installer.isAllowed()

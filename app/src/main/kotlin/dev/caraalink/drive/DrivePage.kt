@@ -133,7 +133,7 @@ private class ResetButton(context: Context, private val reset: () -> Unit) : Tex
         ask(false)
         onPress {
             removeCallbacks(forget)
-            if (sure) reset() else postDelayed(forget, 3_000)
+            if (sure) reset() else postDelayed(forget, 5_000)
             ask(!sure)
         }
     }

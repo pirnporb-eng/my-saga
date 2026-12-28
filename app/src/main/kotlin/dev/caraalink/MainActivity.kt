@@ -29,6 +29,8 @@ import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.NearbyCarsScreen
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.SetupScreen
+import dev.caraalink.ui.UpdateScreen
+import dev.caraalink.ui.rememberConnection
 import dev.caraalink.update.UpdateViewModel
 import dev.caraalink.ui.theme.SagaTheme
 
@@ -70,6 +72,13 @@ class MainActivity : ComponentActivity() {
                 }
                 val openNearby = { from: Screen -> nearbyFrom = from; screen = Screen.NEARBY }
                 BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
+                // Before anything else, a new version has to be installed. Not while the car is connected, because an update closes the app.
+                val newVersion = updates.updater.newVersion
+                val connection = rememberConnection()
+                if (newVersion != null && updates.updater.isNeeded && connection.link == CarLink.NONE) {
+                    UpdateScreen(updates.updater, newVersion)
+                    return@SagaTheme
+                }
                 when (screen) {
                     Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
                     Screen.HOME -> HomeScreen(
