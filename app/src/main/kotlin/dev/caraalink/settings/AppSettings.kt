@@ -59,24 +59,6 @@ object AppSettings {
     fun setAutoStartDevice(context: Context, device: RememberedCar?) = prefs(context).edit()
         .putString("auto_start_bt_name", device?.name).putString("auto_start_bt_address", device?.address).apply()
 
-    /** The meter starts with demo numbers, so the car screen can be tried before there is an OBD adapter. */
-    fun meterDemo(context: Context): Boolean = prefs(context).getBoolean("meter_demo", true)
-    fun setMeterDemo(context: Context, value: Boolean) = prefs(context).edit().putBoolean("meter_demo", value).apply()
-
-    /** True shows the meter first when the car connects; false shows Android Auto first. */
-    fun meterFirst(context: Context): Boolean = prefs(context).getBoolean("meter_first", false)
-    fun setMeterFirst(context: Context, value: Boolean) = prefs(context).edit().putBoolean("meter_first", value).apply()
-
-    /** The paired Bluetooth OBD adapter the meter reads from. */
-    fun obdAdapter(context: Context): RememberedCar? {
-        val p = prefs(context)
-        val address = p.getString("obd_adapter_address", null) ?: return null
-        return RememberedCar(p.getString("obd_adapter_name", null) ?: address, address)
-    }
-
-    fun setObdAdapter(context: Context, device: RememberedCar?) = prefs(context).edit()
-        .putString("obd_adapter_name", device?.name).putString("obd_adapter_address", device?.address).apply()
-
     /** Off by default: when on, Android Auto is always told the car is parked, so typing works at any speed. */
     fun allowTypingWhileMoving(context: Context): Boolean = prefs(context).getBoolean("allow_typing_moving", false)
     fun setAllowTypingWhileMoving(context: Context, value: Boolean) =

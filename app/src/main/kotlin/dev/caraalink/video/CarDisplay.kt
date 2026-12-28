@@ -34,8 +34,6 @@ class CarDisplay(
     @Volatile var screen = CarScreen.STARTING
         private set
     private var touchDownAt = 0L
-    /** Remembered here so the meter stays up when the screen below it is rebuilt. */
-    private var meterShown = dev.caraalink.settings.AppSettings.meterFirst(context)
 
     /** Point the car display at a (new) encoder surface of [w]x[h]. */
     fun attach(surface: Surface, w: Int, h: Int) = main.post {
@@ -94,7 +92,7 @@ class CarDisplay(
                 mode == Mode.AA && aaVideoSize != null -> aaPresentation(display)
                 else -> {
                     mode = Mode.STATUS
-                    CarStatusPresentation(context, display, screen, onOpenAa, meterShown, onMeterSwitched = { meterShown = it })
+                    CarStatusPresentation(context, display, screen, onOpenAa)
                 }
             }.also { it.show() }
         } catch (e: WindowManager.InvalidDisplayException) {
@@ -108,8 +106,6 @@ class CarDisplay(
         val (wm, hm) = aaMargin
         return AaCarPresentation(
             context, display, w, h, wm, hm,
-            meterShown = meterShown,
-            onMeterSwitched = { meterShown = it },
             onSurface = { s -> aaOnSurface?.invoke(s) },
             onTouch = { pointers, actionIndex, action -> aaOnTouch?.invoke(pointers, actionIndex, action) },
         )

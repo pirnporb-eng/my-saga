@@ -23,7 +23,6 @@ fun HelpScreen(onBack: () -> Unit, onRunSetup: () -> Unit) {
         HelpCard(R.string.help_blank_q, R.string.help_blank_a, showMenu = true)
         HelpCard(R.string.help_tap_q, R.string.help_tap_a, showMenu = true)
         HelpCard(R.string.help_ask_q, R.string.help_ask_a, showMenu = false)
-        HelpCard(R.string.help_wireless_q, R.string.help_wireless_a, showMenu = false)
         MainButton(stringResource(R.string.help_setup_again), {
             AppSettings.setSetupComplete(context, false)
             AppSettings.setDevModeConfirmed(context, false)

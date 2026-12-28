@@ -72,7 +72,6 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, 
     PageScaffold(stringResource(R.string.settings), onBack) {
         WirelessCarRow()
         Group(
-            { shape -> BluetoothStartRow(shape) },
             { shape -> TypingRow(shape) },
         )
         Group(
@@ -102,52 +101,6 @@ private fun WirelessCarRow() {
             },
         )
     })
-}
-
-/** Picks the car's Bluetooth, so connecting to it starts the wireless search. */
-@Composable
-private fun BluetoothStartRow(shape: Shape) {
-    val context = LocalContext.current
-    var chosen by remember { mutableStateOf(AppSettings.autoStartDevice(context)) }
-    val pick = {
-        pickBluetoothDevice(context, R.string.settings_bt_start, R.string.settings_bt_start_none) { device ->
-            AppSettings.setAutoStartDevice(context, device)
-            chosen = device
-        }
-    }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) pick() }
-    GroupRow(
-        shape,
-        painterResource(R.drawable.ic_bluetooth),
-        stringResource(R.string.settings_bt_start),
-        chosen?.name?.let { stringResource(R.string.settings_bt_start_on, it) } ?: stringResource(R.string.settings_bt_start_off),
-        trailing = { CheckSwitch(chosen != null) },
-        onClick = {
-        val needsAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-        if (needsAsk) ask.launch(Manifest.permission.BLUETOOTH_CONNECT) else pick()
-        },
-    )
-}
-
-@SuppressLint("MissingPermission")
-internal fun pickBluetoothDevice(context: Context, title: Int, nonePaired: Int, onPicked: (RememberedCar?) -> Unit) {
-    val bonded = runCatching {
-        context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()
-            .map { RememberedCar(it.name ?: it.address, it.address) }
-            .sortedBy { it.name.lowercase() }
-    }.getOrDefault(emptyList())
-    if (bonded.isEmpty()) {
-        Toast.makeText(context, nonePaired, Toast.LENGTH_LONG).show()
-        return
-    }
-    val labels = bonded.map { it.name } + context.getString(R.string.settings_bt_start_off)
-    AlertDialog.Builder(context)
-        .setTitle(title)
-        .setItems(labels.toTypedArray()) { _, index ->
-            onPicked(bonded.getOrNull(index))
-        }
-        .show()
 }
 
 /** Off by default. Turning it on asks once, because it lifts Android Auto's typing lock while moving. */

@@ -108,7 +108,7 @@ private fun stopLink(context: Context) {
 }
 
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, onOpenMeter: () -> Unit) {
+fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit) {
     val context = LocalContext.current
     val serverRunning = rememberServerRunning()
     val connection = rememberConnection()
@@ -207,9 +207,6 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, onOpenMeter
                             ),
                         )
                     },
-                    { shape ->
-                        GroupRow(shape, painterResource(R.drawable.ic_meter), stringResource(R.string.meter_title), stringResource(R.string.meter_row_body), onClick = onOpenMeter)
-                    },
                     { shape -> BatteryRow(shape, onCable = carConnected && cable) },
                 )
                 Spacer(Modifier.height(8.dp))
@@ -227,7 +224,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, onOpenMeter
 private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpenNearby: () -> Unit) {
     val context = LocalContext.current
     when (state) {
-        HomeState.READY -> MainButton(stringResource(R.string.home_connect_wireless), onOpenNearby, tonal = true, icon = painterResource(R.drawable.ic_wifi))
+        HomeState.READY -> Unit // The cable needs no button: plugging in starts everything.
         HomeState.SEARCHING, HomeState.CONNECTING -> {
             MainButton(stringResource(R.string.home_stop), { stopLink(context) }, tonal = true)
             QuietButton(stringResource(R.string.home_use_another_car), onOpenNearby)

@@ -71,7 +71,6 @@ class CarSession(
                 accessoryModel = accessory.model, lastError = null)
         }
         features.start()
-        dev.caraalink.meter.MeterFeed.start(context, this)
         transport = if (accessory.manufacturer == QdTransport.MANUFACTURER) {
             QdTransport(conn, logger, this, ::onTransportClosed).also { it.start() }
         } else {
@@ -83,7 +82,6 @@ class CarSession(
     /** The same channels over the car's Wi-Fi Direct TCP connections; the car shows up on its first CLIENT_INFO. */
     fun startWireless() {
         features.start()
-        dev.caraalink.meter.MeterFeed.start(context, this)
         transport = SocketTransport(logger, channels(), ::onTransportClosed).also { it.start() }
     }
 
@@ -114,7 +112,6 @@ class CarSession(
 
     private fun release() {
         released = true
-        dev.caraalink.meter.MeterFeed.stop(this)
         aaWatchdog.removeCallbacksAndMessages(null)
         pollThread?.interrupt()
         pollThread = null

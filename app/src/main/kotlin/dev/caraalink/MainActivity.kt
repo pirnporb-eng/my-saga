@@ -27,11 +27,10 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.NearbyCarsScreen
 import dev.caraalink.ui.SettingsScreen
-import dev.caraalink.ui.MeterScreen
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.theme.SagaTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED, METER }
+enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
@@ -68,11 +67,10 @@ class MainActivity : ComponentActivity() {
                 val openNearby = { from: Screen -> nearbyFrom = from; screen = Screen.NEARBY }
                 BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
                 when (screen) {
-                    Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME }, onOpenNearby = { openNearby(Screen.SETUP) })
+                    Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
                     Screen.HOME -> HomeScreen(
                         onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenNearby = { openNearby(Screen.HOME) },
-                        onOpenMeter = { screen = Screen.METER },
                     )
                     Screen.SETTINGS -> SettingsScreen(
                         onBack = back,
@@ -80,7 +78,6 @@ class MainActivity : ComponentActivity() {
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
                         onAdvanced = { screen = Screen.ADVANCED },
                     )
-                    Screen.METER -> MeterScreen(onBack = back)
                     Screen.ADVANCED -> AdvancedScreen(onBack = back)
                     Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                     Screen.ABOUT -> AboutScreen(onBack = back)

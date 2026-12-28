@@ -42,8 +42,6 @@ class AaCarPresentation(
      */
     private val widthMargin: Int = 0,
     private val heightMargin: Int = 0,
-    private val meterShown: Boolean,
-    private val onMeterSwitched: (Boolean) -> Unit,
     private val onSurface: (Surface?) -> Unit,
     private val onTouch: (pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit,
 ) : Presentation(context, display) {
@@ -169,7 +167,7 @@ class AaCarPresentation(
         root.addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
-        setContentView(dev.caraalink.meter.MeterLayer(context, root, meterShown, onMeterSwitched))
+        setContentView(root)
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(

@@ -78,7 +78,7 @@ private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
 
 /** One step at a time; each step checks itself and moves on. */
 @Composable
-fun SetupScreen(onDone: () -> Unit, onOpenNearby: () -> Unit) {
+fun SetupScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
@@ -156,7 +156,10 @@ fun SetupScreen(onDone: () -> Unit, onOpenNearby: () -> Unit) {
                         })
                     }
                     3 -> MainButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
-                    else -> MainButton(stringResource(R.string.home_connect_wireless), onOpenNearby, tonal = true, icon = painterResource(R.drawable.ic_wifi))
+                    else -> MainButton(stringResource(R.string.setup_later), {
+                        AppSettings.setSetupComplete(context, true)
+                        onDone()
+                    }, tonal = true)
                 }
                 SendLogsLink()
             }

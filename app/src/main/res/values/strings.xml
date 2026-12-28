@@ -60,7 +60,7 @@
     <string name="setup_server_title">Start Android Auto\'s server</string>
     <string name="setup_server_body">Tap ⋮, then Start head unit server.</string>
     <string name="setup_car_title">Connect to your car</string>
-    <string name="setup_car_body">Plug the phone into the car\'s USB port, then choose My Saga and Always. You can also try without a cable.</string>
+    <string name="setup_car_body">Plug the phone into the car\'s USB port, then choose My Saga and Always.</string>
     <string name="nearby_title">Nearby cars</string>
     <string name="nearby_looking">Looking for your car…</string>
     <string name="nearby_tap">Tap to connect</string>
@@ -233,28 +233,6 @@
     <string name="adv_usb_accessory">Force accessory</string>
     <string name="adv_usb_host">Force host</string>
     <string name="adv_reconnecting">Reconnecting Android Auto with the new setting…</string>
-    <!-- The meter -->
-    <string name="meter_title">Car meter</string>
-    <string name="meter_row_body">Speed, engine, coolant, battery and fuel</string>
-    <string name="meter_coolant">Coolant</string>
-    <string name="meter_battery">Battery</string>
-    <string name="meter_fuel">Fuel</string>
-    <string name="meter_load">Engine load</string>
-    <string name="meter_button_meter">Meter</string>
-    <string name="meter_button_aa">Android Auto</string>
-    <string name="meter_status_demo">DEMO, NOT REAL NUMBERS</string>
-    <string name="meter_status_connecting">Connecting to the OBD adapter…</string>
-    <string name="meter_status_no_adapter">Choose your OBD adapter on the phone</string>
-    <string name="meter_status_adapter_not_found">Can\'t reach the OBD adapter, trying again</string>
-    <string name="meter_status_car_silent">The car isn\'t answering. Is the ignition on?</string>
-    <string name="meter_demo">Demo numbers</string>
-    <string name="meter_demo_on">On: the meter shows made-up driving</string>
-    <string name="meter_demo_off">Off: the meter reads your OBD adapter</string>
-    <string name="meter_adapter">OBD adapter</string>
-    <string name="meter_adapter_choose">Pair it in the phone\'s Bluetooth settings, then choose it here</string>
-    <string name="meter_adapter_none">No paired devices. Pair the OBD adapter in the phone\'s Bluetooth settings first.</string>
-    <string name="meter_first">Show the meter first</string>
-    <string name="meter_first_on">On: the car screen opens on the meter</string>
-    <string name="meter_first_off">Off: the car screen opens on Android Auto</string>
     <string name="about_saga_auto">Based on Saga Auto by Moataz Galal Eldin</string>
+    <string name="setup_later">Finish, I\'ll plug in at the car</string>
 </resources>
