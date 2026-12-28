@@ -37,11 +37,4 @@ class CarHomeTest {
         // The last message is remembered while Android Auto is on, and must not be shown then.
         assertEquals("Tap to open", CarDisplay.autoState(Mode.AA, CarScreen.WAITING))
     }
-
-    @Test fun `the live window leaves room for both sides on every car screen`() {
-        assertEquals(500 to 351, Stage.frontSize(836, 440, 168, 1024 / 600f))
-        val (width, height) = Stage.frontSize(1400, 440, 168, 1920 / 720f)
-        assertEquals(440, height)
-        assertEquals(1064, width)
-    }
 }

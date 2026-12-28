@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] - 2026-12-29
+
+### Added
+- Radio page with nine Malaysian stations over the phone's internet: Suria, Sinar, Era, Hitz, Hot FM, Gegar, Fly FM, Mix and Lite
+
+### Changed
+- New home screen: a bigger live Android Auto window on the left, with the clock, the music and the speed on the right
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

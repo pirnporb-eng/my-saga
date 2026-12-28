@@ -22,16 +22,18 @@ import app.mysaga.looks.Theme
 import app.mysaga.looks.dp
 import app.mysaga.looks.repaint
 import dev.caraalink.drive.DrivePage
+import dev.caraalink.radio.RadioPage
 import dev.caraalink.video.AaCarView
 
 /**
- * The home screen on the car's display: a dock and three pages. It lies on top of Android Auto,
+ * The home screen on the car's display: a dock and four pages. It lies on top of Android Auto,
  * which keeps running below, so going back to it is instant.
  */
 class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () -> Unit) : FrameLayout(context), Choreographer.FrameCallback {
     private val pager = Pager(context)
     private val home: CarHomePage
     private val drive: DrivePage
+    private val radio: RadioPage
     private val settings: CarSettingsPage
     private val status: PhoneStatus
 
@@ -45,16 +47,19 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
 
     init {
         Fonts.load(context)
-        home = CarHomePage(context, PhoneMusic(context), openAuto, openMusic) { pager.goTo(DRIVE) }
+        home = CarHomePage(context, PhoneMusic(context), openAuto, openMusic, openDrive = { pager.goTo(DRIVE) }, openRadio = { pager.goTo(RADIO) })
+        radio = RadioPage(context)
         drive = DrivePage(context)
         settings = CarSettingsPage(context)
         status = PhoneStatus(context)
         pager.addPage(home)
         pager.addPage(drive)
+        pager.addPage(radio)
         pager.addPage(settings)
         val dock = Dock(context, listOf(
             DockButton("Home", R.drawable.tile_home, HOME) { pager.goTo(HOME) },
             DockButton("Speedometer", R.drawable.tile_speed, DRIVE) { pager.goTo(DRIVE) },
+            DockButton("Radio", R.drawable.tile_radio, RADIO) { pager.goTo(RADIO) },
             DockButton("Android Auto", R.drawable.tile_auto, null) { openAuto() },
             DockButton("Settings", R.drawable.tile_settings, SETTINGS) { pager.goTo(SETTINGS) },
         ))
@@ -79,6 +84,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
         override fun run() {
             home.refresh()
             drive.refresh()
+            radio.refresh()
             status.refresh()
             clock.postDelayed(this, 1_000)
         }
@@ -172,6 +178,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
     private companion object {
         const val HOME = 0
         const val DRIVE = 1
-        const val SETTINGS = 2
+        const val RADIO = 2
+        const val SETTINGS = 3
     }
 }

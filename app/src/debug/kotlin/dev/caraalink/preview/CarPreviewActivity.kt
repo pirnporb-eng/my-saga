@@ -17,6 +17,9 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.widget.FrameLayout
 import dev.caraalink.link.CarScreenInfo
+import dev.caraalink.radio.Radio
+import dev.caraalink.radio.STATIONS
+import dev.caraalink.radio.Station
 import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
 
@@ -59,6 +62,7 @@ class CarPreviewActivity : Activity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra("screen")?.let(::show)
+        intent.getStringExtra("radio")?.let { Radio.play(this, Station("Era", STATIONS[2].logo, listOf(it))) }
         intent.getStringExtra("key")?.let { car.homeKey(back = it == "BACK") }
     }
 

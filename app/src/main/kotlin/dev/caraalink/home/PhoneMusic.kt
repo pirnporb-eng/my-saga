@@ -11,6 +11,9 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
 import android.view.KeyEvent
+import dev.caraalink.BuildConfig
+import dev.caraalink.radio.Radio
+import dev.caraalink.radio.StationLogos
 
 /** What a music app says it is playing. */
 data class Song(val title: String, val artist: String, val player: String, val playing: Boolean)
@@ -30,8 +33,19 @@ class PhoneMusic(private val context: Context) {
     /** Sound is coming from the phone, but nothing is known about it. */
     val somethingPlays get() = audio.isMusicActive
 
+    /** The last answer of [song] was My Saga's own radio. */
+    var isRadio = false
+        private set
+
     /** The song now, or null when there is none or when My Saga may not know. */
     fun song(): Song? {
+        val radio = Radio.station?.let { Song(it.name, Radio.words("Live radio"), "radio ${it.name}", Radio.wantsToPlay) }
+        val other = if (radio?.playing == true) null else songOfOtherApp()
+        isRadio = radio != null && other?.playing != true
+        return if (isRadio) radio else other
+    }
+
+    private fun songOfOtherApp(): Song? {
         val songs = controllers().mapNotNull { controller -> songOf(controller)?.let { controller to it } }
         val now = pickSong(songs.map { it.second })
         player = songs.find { it.second === now }?.first
@@ -39,19 +53,20 @@ class PhoneMusic(private val context: Context) {
     }
 
     /** The logo of the music app, or null when Android won't give it. */
-    fun logoOf(player: String): Drawable? = runCatching { context.packageManager.getApplicationIcon(player) }.getOrNull()
+    fun logoOf(player: String): Drawable? = if (isRadio) Radio.station?.let { StationLogos.of(context, it) } else runCatching { context.packageManager.getApplicationIcon(player) }.getOrNull()
 
     fun playOrPause() {
+        if (isRadio) return Radio.playOrPause()
         val controls = player?.transportControls ?: return press(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         if (player?.playbackState.isPlaying()) controls.pause() else controls.play()
     }
 
-    fun next() = player?.transportControls?.skipToNext() ?: press(KeyEvent.KEYCODE_MEDIA_NEXT)
-    fun previous() = player?.transportControls?.skipToPrevious() ?: press(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+    fun next() = if (isRadio) Radio.skip(context, 1) else player?.transportControls?.skipToNext() ?: press(KeyEvent.KEYCODE_MEDIA_NEXT)
+    fun previous() = if (isRadio) Radio.skip(context, -1) else player?.transportControls?.skipToPrevious() ?: press(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
 
     private fun controllers(): List<MediaController> =
         if (!mayKnowSongs(context)) emptyList()
-        else runCatching { sessions.getActiveSessions(accessName(context)) }.getOrDefault(emptyList())
+        else runCatching { sessions.getActiveSessions(accessName(context)) }.getOrDefault(emptyList()).filter { it.packageName != context.packageName || BuildConfig.DEBUG } // the radio is asked directly
 
     private fun songOf(controller: MediaController): Song? {
         val about = controller.metadata ?: return null

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
+    <!-- Debug builds only: lets a pretend radio station on the computer play. -->
+    <application android:networkSecurityConfig="@xml/local_radio">
         <activity
             android:name=".preview.CarPreviewActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

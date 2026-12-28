@@ -23,8 +23,8 @@ android {
         applicationId = "app.mysaga"
         minSdk = 29
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "0.6.0"
         buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 
@@ -91,6 +91,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.9.0")
+    // Plays the internet radio
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Android's own JSON reader is only a stub in unit tests.

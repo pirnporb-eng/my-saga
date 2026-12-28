@@ -8,6 +8,7 @@ import android.os.Looper
 import android.os.SystemClock
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.home.GpsSpeed
+import dev.caraalink.radio.Radio
 import dev.caraalink.settings.AppSettings
 import android.view.MotionEvent
 import android.view.Surface
@@ -166,6 +167,7 @@ class CarDisplay(
 
     fun release() = main.post {
         gps.stop()
+        Radio.stop() // the drive is over
         window?.dismiss()
         window = null
         carDisplay?.release()
