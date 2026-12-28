@@ -12,11 +12,11 @@ import android.view.animation.DecelerateInterpolator
 class ClockView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Colors.TEXT
-        textSize = context.dp(138).toFloat()
+        textSize = context.dp(210).toFloat()
         typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
     }
     private val digitWidth = paint.measureText("0")
-    private val rowHeight = context.dp(140)
+    private val rowHeight = context.dp(214)
     private var now = ""
     private var before = ""
     private var progress = 1f

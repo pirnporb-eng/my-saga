@@ -2,6 +2,6 @@
 <resources>
     <!-- The background belongs to the window, so it is painted once and no page has to paint it again. -->
     <style name="Player" parent="@android:style/Theme.Holo.NoActionBar.Fullscreen">
-        <item name="android:windowBackground">@drawable/background</item>
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 </resources>

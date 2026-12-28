@@ -11,7 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 
 /** What this player can do, and how smoothly it moved just now. */
-class CheckPage(private val activity: Activity) : ScrollView(activity) {
+class CheckPanel(private val activity: Activity) : ScrollView(activity) {
     private val smooth = activity.label("Swipe between the pages to measure", 17f, Colors.TEXT)
     private val results = activity.column()
     private val screen = Handler(Looper.getMainLooper())
@@ -19,7 +19,7 @@ class CheckPage(private val activity: Activity) : ScrollView(activity) {
     init {
         isVerticalScrollBarEnabled = false
         val content = activity.column().apply {
-            setPadding(activity.dp(52), activity.dp(20), activity.dp(52), activity.dp(12))
+            setPadding(activity.dp(52), activity.dp(16), activity.dp(52), activity.dp(12))
             addView(row("Smoothness", smooth))
             addView(results)
             addView(activity.label("Check again", 19f, Colors.ACCENT).apply {

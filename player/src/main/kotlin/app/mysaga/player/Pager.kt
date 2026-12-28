@@ -40,7 +40,16 @@ class Pager(context: Context) : ViewGroup(context), Choreographer.FrameCallback 
     /** The page shown now, or the one it is moving to. */
     val page get() = (if (settling) spring.target else position).roundToInt()
 
-    private val lastPage get() = childCount - 1
+    private val lastPage get() = maxOf(0, childCount - 1)
+
+    fun setPages(pages: List<View>) {
+        removeAllViews()
+        for (page in pages) {
+            if (moving) page.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            addView(page)
+        }
+        if (page > lastPage) goTo(lastPage)
+    }
 
     fun goTo(page: Int) {
         if (dragging) return

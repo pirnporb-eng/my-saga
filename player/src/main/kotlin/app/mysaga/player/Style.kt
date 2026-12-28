@@ -13,11 +13,13 @@ import android.widget.TextView
 
 /** The colours of the app, in one place. */
 object Colors {
-    val ACCENT = Color.parseColor("#5EEAD4")
-    val TEXT = Color.parseColor("#F4F8F8")
-    val MUTED = Color.parseColor("#9DB2B7")
-    val CARD = Color.parseColor("#1A2B33")
-    val PILL = Color.parseColor("#17423F")
+    val BLACK = Color.BLACK
+    val BAR = Color.parseColor("#0E1217")
+    val LINE = Color.parseColor("#3A4450")
+    val ACCENT = Color.parseColor("#4DA3FF")
+    val TEXT = Color.parseColor("#F5F7FA")
+    val MUTED = Color.parseColor("#A3AFBC")
+    val CARD = Color.parseColor("#1C232C")
     val GOOD = Color.parseColor("#6EE7A0")
     val BAD = Color.parseColor("#FBBF24")
 }
