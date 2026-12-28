@@ -1,4 +1,4 @@
-package app.mysaga.player
+package app.mysaga.looks
 
 import kotlin.math.abs
 import kotlin.math.exp

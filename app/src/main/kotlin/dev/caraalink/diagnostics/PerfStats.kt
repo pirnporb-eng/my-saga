@@ -68,7 +68,7 @@ object PerfStats {
     /**
      * Adds a small translucent HUD to [root] when Settings > Debug >
      * "On-screen debug overlay" is on -- works the same on the phone
-     * (MainActivity, AaPreviewActivity) and the car (AaCarPresentation),
+     * (MainActivity, AaPreviewActivity) and the car (AaCarView),
      * ticking every 500ms while attached.
      */
     fun attachHud(context: Context, root: FrameLayout) {

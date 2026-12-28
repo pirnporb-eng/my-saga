@@ -64,6 +64,10 @@ object AppSettings {
     fun setAllowTypingWhileMoving(context: Context, value: Boolean) =
         prefs(context).edit().putBoolean("allow_typing_moving", value).apply()
 
+    /** Off by default: the car starts on the home screen, with Android Auto getting ready behind it. */
+    fun openAutoFirst(context: Context): Boolean = prefs(context).getBoolean("open_auto_first", false)
+    fun setOpenAutoFirst(context: Context, value: Boolean) = prefs(context).edit().putBoolean("open_auto_first", value).apply()
+
     /** The car screen's size and frame rate from its last connection, shown in Advanced settings. */
     fun lastCarScreen(context: Context): Triple<Int, Int, Int>? {
         val p = prefs(context)

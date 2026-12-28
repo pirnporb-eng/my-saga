@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0] - 2026-12-28
+
+### Added
+- Home screen on the car display, with a clock, Android Auto, music buttons, GPS speed and phone battery
+- A small bar at the bottom of Android Auto that brings the home screen back; Android Auto keeps running
+- A switch on the car to open Android Auto first
+
+### Changed
+- The messages on the car screen use the same look
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

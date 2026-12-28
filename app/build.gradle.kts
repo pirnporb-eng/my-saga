@@ -23,8 +23,8 @@ android {
         applicationId = "app.mysaga"
         minSdk = 29
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 
@@ -81,6 +81,7 @@ android {
 
 dependencies {
     implementation(project(":protocol"))
+    implementation(project(":looks"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.preference:preference-ktx:1.2.1")

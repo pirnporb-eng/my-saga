@@ -1,21 +1,20 @@
 package dev.caraalink.video
 
-import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.Display
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.settings.AppSettings
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.WindowManager
 
 /**
  * Owns what the car sees. One private virtual display (never seen by DeX)
- * renders into the encoder's surface and shows Android Auto or a status screen.
+ * renders into the encoder's surface and shows the home screen, Android Auto or a message.
  * All work happens on the main thread.
  */
 class CarDisplay(
@@ -27,7 +26,9 @@ class CarDisplay(
     private val main = Handler(Looper.getMainLooper())
     private val logger = DiagnosticLogger(context, "car-display")
     private var carDisplay: VirtualDisplay? = null
-    private var presentation: Presentation? = null
+    private var window: CarWindow? = null
+    /** Remembered when the window has to be made again. */
+    private var homeWasOpen: Boolean? = null
     @Volatile var mode = Mode.STATUS
         private set
     /** Last status screen shown; stays put while Android Auto is on screen. */
@@ -44,6 +45,8 @@ class CarDisplay(
             carDisplay = dm.createVirtualDisplay("CarAALink", w, h, dpi, surface, 0)
             if (carDisplay == null) logger.log("createVirtualDisplay returned null -- the car gets no picture")
         } else {
+            val now = window?.context?.resources?.displayMetrics
+            if (now != null && (now.widthPixels != w || now.heightPixels != h)) closeWindow() // it was laid out for the old size
             existing.resize(w, h, dpi)
             existing.surface = surface
         }
@@ -85,35 +88,61 @@ class CarDisplay(
     private var aaOnTouch: ((pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit)? = null
 
     private fun showCurrent() {
-        val display = carDisplay?.display ?: return
-        presentation?.dismiss()
-        presentation = try {
-            when {
-                mode == Mode.AA && aaVideoSize != null -> aaPresentation(display)
-                else -> {
-                    mode = Mode.STATUS
-                    CarStatusPresentation(context, display, screen, onOpenAa)
-                }
-            }.also { it.show() }
+        val window = window ?: openWindow() ?: return
+        val video = aaVideoSize
+        if (mode == Mode.AA && video != null) {
+            window.showPage(aaView(window.context, video))
+        } else {
+            mode = Mode.STATUS
+            window.showPage(CarStatusView(window.context, screen, onOpenAa))
+        }
+        window.home?.showAuto(autoState(mode, screen))
+        // Android Auto was closed, so there is nothing to see below the home screen.
+        if (mode == Mode.STATUS && screen == CarScreen.CLOSED) window.home?.open(animate = true)
+    }
+
+    private fun closeWindow() {
+        homeWasOpen = window?.home?.isOpen
+        window?.dismiss()
+        window = null
+    }
+
+    private fun openWindow(): CarWindow? {
+        val display = carDisplay?.display ?: return null
+        return try {
+            CarWindow(context, display, ::openAuto).also {
+                it.show()
+                window = it
+                if (homeWasOpen ?: !AppSettings.openAutoFirst(context)) it.home?.open(animate = false)
+            }
         } catch (e: WindowManager.InvalidDisplayException) {
-            logger.log("presentation failed: $e")
+            logger.log("car window failed: $e")
             null
         }
     }
 
-    private fun aaPresentation(display: Display): Presentation {
-        val (w, h) = aaVideoSize!!
-        val (wm, hm) = aaMargin
-        return AaCarPresentation(
-            context, display, w, h, wm, hm,
-            onSurface = { s -> aaOnSurface?.invoke(s) },
-            onTouch = { pointers, actionIndex, action -> aaOnTouch?.invoke(pointers, actionIndex, action) },
-        )
+    /** From the home screen to Android Auto, or to the message that says what it still needs. */
+    private fun openAuto() {
+        if (mode == Mode.STATUS && screen == CarScreen.CLOSED) onOpenAa()
+        window?.home?.close()
     }
+
+    /** The car's own Home and Back buttons. False when there is no home screen to show. */
+    fun homeKey(back: Boolean): Boolean {
+        val home = window?.home ?: return false
+        main.post { if (back && home.isOpen) openAuto() else home.open(animate = true) }
+        return true
+    }
+
+    private fun aaView(context: Context, video: Pair<Int, Int>) = AaCarView(
+        context, video.first, video.second, aaMargin.first, aaMargin.second,
+        onSurface = { s -> aaOnSurface?.invoke(s) },
+        onTouch = { pointers, actionIndex, action -> aaOnTouch?.invoke(pointers, actionIndex, action) },
+    )
 
     /** Car touch in car-display pixels, delivered to whatever is on screen. */
     fun touch(action: Int, x: Float, y: Float) = main.post {
-        val view = presentation?.window?.decorView ?: return@post
+        val view = window?.window?.decorView ?: return@post
         val now = SystemClock.uptimeMillis()
         if (action == MotionEvent.ACTION_DOWN) touchDownAt = now
         val ev = MotionEvent.obtain(touchDownAt, now, action, x, y, 0)
@@ -122,12 +151,23 @@ class CarDisplay(
     }
 
     /** Draws the current screen again, so a still picture still gives the encoder a fresh frame. */
-    fun redraw() = main.post { presentation?.window?.decorView?.invalidate() }
+    fun redraw() = main.post { window?.window?.decorView?.invalidate() }
 
     fun release() = main.post {
-        presentation?.dismiss()
-        presentation = null
+        window?.dismiss()
+        window = null
         carDisplay?.release()
         carDisplay = null
+    }
+
+    companion object {
+        /** What the Android Auto widget on the home screen says. */
+        internal fun autoState(mode: Mode, screen: CarScreen) = when {
+            mode == Mode.AA -> "Tap to open"
+            screen == CarScreen.STARTING -> "Getting ready"
+            screen == CarScreen.WAITING -> "Needs a tap on your phone"
+            screen == CarScreen.NOT_RESPONDING -> "Not answering. Tap for help."
+            else -> "Tap to start"
+        }
     }
 }

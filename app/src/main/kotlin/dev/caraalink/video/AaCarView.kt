@@ -1,13 +1,9 @@
 package dev.caraalink.video
 
 import android.annotation.SuppressLint
-import android.app.Presentation
 import android.content.Context
 import android.graphics.Color
 import android.graphics.SurfaceTexture
-import android.os.Bundle
-import android.util.TypedValue
-import android.view.Display
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.Surface
@@ -23,9 +19,9 @@ import android.widget.TextView
  * (down/move/up) rather than replayed as a synthesized stroke -- AA expects
  * real-time touch, not a single gesture like phone mirroring does.
  */
-class AaCarPresentation(
+@SuppressLint("ClickableViewAccessibility", "ViewConstructor")
+class AaCarView(
     context: Context,
-    display: Display,
     private val videoWidth: Int,
     private val videoHeight: Int,
     /**
@@ -44,15 +40,13 @@ class AaCarPresentation(
     private val heightMargin: Int = 0,
     private val onSurface: (Surface?) -> Unit,
     private val onTouch: (pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit,
-) : Presentation(context, display) {
+) : FrameLayout(context) {
 
     private var surface: Surface? = null
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")
 
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val root = FrameLayout(context).apply { setBackgroundColor(Color.BLACK) }
+    init {
+        setBackgroundColor(Color.BLACK)
         val area = FrameLayout(context)
         val texture = TextureView(context)
         // The handshake can take a while; say so until the first frame lands instead of showing black.
@@ -164,18 +158,13 @@ class AaCarPresentation(
                 texture.post { texture.layoutParams = lp }
             }
         }
-        root.addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
-        setContentView(root)
+        addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        dev.caraalink.diagnostics.PerfStats.attachHud(context, this)
     }
 
     private companion object {
         /** Finger movements go out up to about 120 times a second. It was 33, which made scrolling look jumpy. */
         const val MIN_MOVE_GAP_MS = 8
     }
-
-    private fun dp(v: Int) = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics,
-    ).toInt()
 }

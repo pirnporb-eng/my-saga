@@ -88,7 +88,8 @@ class DeveloperToolsActivity : Activity() {
         val dpi = (minOf(w, h) / 720f * 213).toInt()
         val virtual = getSystemService(android.hardware.display.DisplayManager::class.java)
             .createVirtualDisplay("car-page-preview", w, h, dpi, reader.surface, 0)
-        val page = dev.caraalink.video.CarStatusPresentation(this, virtual.display, dev.caraalink.video.CarScreen.SUPPORT, onOpenAa = {}, egypt = egypt)
+        val page = android.app.Presentation(this, virtual.display)
+        page.setContentView(dev.caraalink.video.CarStatusView(page.context, dev.caraalink.video.CarScreen.SUPPORT, onOpenAa = {}, egypt = egypt))
         page.show()
         window.decorView.postDelayed({
             val name = reader.acquireLatestImage()?.use { image ->

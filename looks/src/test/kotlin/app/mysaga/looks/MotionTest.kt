@@ -1,4 +1,4 @@
-package app.mysaga.player
+package app.mysaga.looks
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

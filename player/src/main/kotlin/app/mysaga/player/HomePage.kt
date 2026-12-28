@@ -11,6 +11,18 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import app.mysaga.looks.ClockView
+import app.mysaga.looks.Colors
+import app.mysaga.looks.Fonts
+import app.mysaga.looks.R
+import app.mysaga.looks.appIcon
+import app.mysaga.looks.arrive
+import app.mysaga.looks.column
+import app.mysaga.looks.dp
+import app.mysaga.looks.frost
+import app.mysaga.looks.label
+import app.mysaga.looks.onPress
+import app.mysaga.looks.picture
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -96,7 +108,7 @@ class HomePage(
             for (c in 0 until 3) {
                 val place = FrameLayout(context)
                 apps.getOrNull(r * 3 + c)?.let { app ->
-                    place.addView(context.appIcon(app, 62), FrameLayout.LayoutParams(context.dp(62), context.dp(62), Gravity.CENTER))
+                    place.addView(context.appIcon(app.icon, 62), FrameLayout.LayoutParams(context.dp(62), context.dp(62), Gravity.CENTER))
                 }
                 row.addView(place, LayoutParams(0, MATCH_PARENT, 1f))
             }

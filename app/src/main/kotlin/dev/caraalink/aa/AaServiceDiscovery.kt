@@ -209,7 +209,7 @@ object AaServiceDiscovery {
         // (docs/video-resolution.md, GPL-3.0, facts only): "Touches in the
         // content region map to full AA coordinate space (0-remoteWidth x
         // 0-remoteHeight)", where remoteWidth/Height are the content
-        // dimensions, not the margin-padded frame. AaCarPresentation/
+        // dimensions, not the margin-padded frame. AaCarView/
         // AaPreviewActivity now map touch events into that same content
         // space (see their own comment), so this has to match or AA
         // misinterprets the range -- this was advertising the full frame

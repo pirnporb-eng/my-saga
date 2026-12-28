@@ -1,9 +1,10 @@
-package app.mysaga.player
+package app.mysaga.looks
 
 import android.animation.TimeInterpolator
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.MotionEvent
@@ -61,11 +62,11 @@ fun Context.column() = LinearLayout(this).apply { orientation = LinearLayout.VER
 fun Context.picture(picture: Int) = ImageView(this).apply { setImageResource(picture) }
 
 /** Another app's icon, on a white tile of the same shape as My Saga's own icons. */
-fun Context.appIcon(app: App, size: Int) = ImageView(this).apply {
+fun Context.appIcon(icon: Drawable, size: Int) = ImageView(this).apply {
     val edge = dp(size) * 17 / 100
     setBackgroundResource(R.drawable.plate)
     setPadding(edge, edge, edge, edge)
-    setImageDrawable(app.icon)
+    setImageDrawable(icon)
 }
 
 fun Context.rounded(color: Int, radius: Int) = GradientDrawable().apply {

@@ -9,6 +9,7 @@ This is a modified version of [Saga Auto](https://github.com/moatazgalaleldin/Sa
 ## What is different from Saga Auto
 
 - Right-hand-drive layout
+- An own home screen on the car display (`home/`), in the look it shares with the player app (`looks/`)
 - USB cable only, with the wireless screens hidden
 - Up to 60 frames a second, more touch updates, and old frames are skipped instead of queued
 - In-app updates from GitHub releases

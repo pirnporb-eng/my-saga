@@ -1,0 +1,31 @@
+package dev.caraalink.home
+
+import dev.caraalink.video.CarDisplay
+import dev.caraalink.video.CarDisplay.Mode
+import dev.caraalink.video.CarScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class CarHomeTest {
+
+    @Test
+    fun `speed is shown in kilometres an hour`() {
+        GpsSpeed.update(metresPerSecond = 25f, now = 1_000)
+        assertEquals(90, GpsSpeed.kmh(now = 2_000))
+    }
+
+    @Test
+    fun `an old speed is not shown`() {
+        GpsSpeed.update(metresPerSecond = 25f, now = 1_000)
+        assertNull(GpsSpeed.kmh(now = 7_000))
+    }
+
+    @Test
+    fun `the widget says what Android Auto needs`() {
+        assertEquals("Needs a tap on your phone", CarDisplay.autoState(Mode.STATUS, CarScreen.WAITING))
+        assertEquals("Tap to start", CarDisplay.autoState(Mode.STATUS, CarScreen.CLOSED))
+        // The last message is remembered while Android Auto is on, and must not be shown then.
+        assertEquals("Tap to open", CarDisplay.autoState(Mode.AA, CarScreen.WAITING))
+    }
+}

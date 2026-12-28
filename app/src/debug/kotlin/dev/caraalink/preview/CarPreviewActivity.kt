@@ -1,0 +1,78 @@
+package dev.caraalink.preview
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.Bundle
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.widget.FrameLayout
+import dev.caraalink.link.CarScreenInfo
+import dev.caraalink.video.CarDisplay
+import dev.caraalink.video.CarScreen
+
+/**
+ * Debug builds only: shows on the phone what the car would show, through the same [CarDisplay], and passes
+ * touches on. There is no car or Android Auto here, so a plain picture stands in for Android Auto.
+ * Open it with: adb shell am start -n app.mysaga/dev.caraalink.preview.CarPreviewActivity --es screen AA
+ */
+class CarPreviewActivity : Activity() {
+    private lateinit var car: CarDisplay
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        CarScreenInfo.update(WIDTH, HEIGHT, 0)
+        car = CarDisplay(this, onOpenAa = ::showAuto)
+        val view = SurfaceView(this)
+        view.holder.setFixedSize(WIDTH, HEIGHT)
+        view.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) = Unit
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                car.attach(holder.surface, width, height)
+                show(intent.getStringExtra("screen") ?: "AA")
+            }
+            override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+        })
+        view.setOnTouchListener { v, event ->
+            if (event.actionMasked in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)) {
+                car.touch(event.actionMasked, event.x * WIDTH / v.width, event.y * HEIGHT / v.height)
+            }
+            true
+        }
+        setContentView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra("screen")?.let(::show)
+        intent.getStringExtra("key")?.let { car.homeKey(back = it == "BACK") }
+    }
+
+    private fun show(screen: String) = if (screen == "AA") showAuto() else car.showStatus(CarScreen.valueOf(screen))
+
+    private fun showAuto() {
+        car.showAa(1280, 720, onSurface = { it?.let(::paintStandIn) }, onTouch = { _, _, _ -> })
+    }
+
+    private fun paintStandIn(surface: Surface) {
+        val canvas = surface.lockCanvas(null)
+        canvas.drawColor(Color.rgb(24, 32, 44))
+        val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 44f; textAlign = Paint.Align.CENTER }
+        canvas.drawText("Android Auto runs here", 640f, 370f, words)
+        surface.unlockCanvasAndPost(canvas)
+    }
+
+    override fun onDestroy() {
+        car.release()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val WIDTH = 1024
+        const val HEIGHT = 600
+    }
+}

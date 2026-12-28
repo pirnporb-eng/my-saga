@@ -1,4 +1,4 @@
-package app.mysaga.player
+package app.mysaga.looks
 
 import android.annotation.SuppressLint
 import android.content.Context

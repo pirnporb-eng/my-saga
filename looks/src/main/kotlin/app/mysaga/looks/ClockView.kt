@@ -1,4 +1,4 @@
-package app.mysaga.player
+package app.mysaga.looks
 
 import android.animation.ValueAnimator
 import android.content.Context

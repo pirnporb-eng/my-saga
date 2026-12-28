@@ -9,6 +9,13 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import app.mysaga.looks.Colors
+import app.mysaga.looks.Fonts
+import app.mysaga.looks.appIcon
+import app.mysaga.looks.column
+import app.mysaga.looks.dp
+import app.mysaga.looks.label
+import app.mysaga.looks.onPress
 
 /** Every app that can be opened. The player's own home screen hides added apps, so this page shows them. */
 class AppsPage(context: Context, private val open: (App) -> Unit) : LinearLayout(context) {
@@ -55,7 +62,7 @@ class AppsPage(context: Context, private val open: (App) -> Unit) : LinearLayout
 
     private fun tile(app: App) = context.column().apply {
         gravity = Gravity.CENTER_HORIZONTAL
-        addView(context.appIcon(app, 104), LayoutParams(context.dp(104), context.dp(104)))
+        addView(context.appIcon(app.icon, 104), LayoutParams(context.dp(104), context.dp(104)))
         addView(context.label(app.name, 18, Colors.TEXT).apply {
             gravity = Gravity.CENTER
             setSingleLine()

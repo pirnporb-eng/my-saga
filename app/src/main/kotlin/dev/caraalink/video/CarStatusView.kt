@@ -1,14 +1,12 @@
 package dev.caraalink.video
 
-import android.app.Presentation
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
 import android.util.TypedValue
-import android.view.Display
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -17,26 +15,28 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import app.mysaga.looks.frost
 import dev.caraalink.R
 
 enum class CarScreen { WAITING, STARTING, NOT_RESPONDING, CLOSED, SUPPORT }
 
 /** Full-screen car message shown whenever Android Auto isn't on the car screen. */
-class CarStatusPresentation(
+@SuppressLint("ViewConstructor")
+class CarStatusView(
     context: Context,
-    display: Display,
     private val screen: CarScreen,
     private val onOpenAa: () -> Unit,
     /** Which payment the support page shows; Developer tools overrides it to capture both. */
     private val egypt: Boolean = dev.caraalink.support.SupportAsk.inEgypt(context),
-) : Presentation(context, display) {
+) : FrameLayout(context) {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        if (screen == CarScreen.SUPPORT) {
-            setContentView(supportPage())
-            return
-        }
+    init {
+        if (screen == CarScreen.SUPPORT) fill(supportPage()) else fill(messagePage())
+    }
+
+    private fun fill(page: View) = addView(page, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+
+    private fun messagePage(): View {
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -51,14 +51,14 @@ class CarStatusPresentation(
         }
         // Amber when the driver has to act, as on the phone.
         val needsDriver = screen == CarScreen.WAITING || screen == CarScreen.NOT_RESPONDING
-        column.addView(text(title, 30f, if (needsDriver) AMBER else TEXT, bold = true))
+        column.addView(text(title, 30f, if (needsDriver) AMBER else Color.WHITE, bold = true))
         when (screen) {
             CarScreen.WAITING -> {
-                column.addView(text(R.string.car_waiting_body, 18f, MUTED))
+                column.addView(text(R.string.car_waiting_body, 18f, Color.WHITE))
                 column.addView(menuHint(R.string.menu_start_server))
             }
             CarScreen.NOT_RESPONDING -> {
-                column.addView(text(R.string.car_not_responding_body, 18f, MUTED))
+                column.addView(text(R.string.car_not_responding_body, 18f, Color.WHITE))
                 column.addView(menuHint(R.string.menu_stop_server, R.string.menu_start_server))
             }
             CarScreen.STARTING -> column.addView(
@@ -68,10 +68,11 @@ class CarStatusPresentation(
             CarScreen.CLOSED -> column.addView(openButton(), spaced())
             CarScreen.SUPPORT -> Unit
         }
-        setContentView(FrameLayout(context).apply {
-            setBackgroundColor(BACKGROUND)
-            addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        })
+        column.frost(38)
+        return FrameLayout(context).apply {
+            setBackgroundResource(app.mysaga.looks.R.drawable.wallpaper)
+            addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        }
     }
 
     private fun text(res: Int, size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {

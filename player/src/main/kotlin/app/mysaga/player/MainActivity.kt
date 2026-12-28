@@ -12,6 +12,13 @@ import android.provider.Settings
 import android.util.Log
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
+import app.mysaga.looks.Dock
+import app.mysaga.looks.DockButton
+import app.mysaga.looks.Fonts
+import app.mysaga.looks.Pager
+import app.mysaga.looks.R
+import app.mysaga.looks.arrive
+import app.mysaga.looks.dp
 
 /** Puts the dock and the three pages together, and keeps them fresh. */
 class MainActivity : Activity() {

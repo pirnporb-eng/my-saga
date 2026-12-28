@@ -9,6 +9,13 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import app.mysaga.looks.Colors
+import app.mysaga.looks.Fonts
+import app.mysaga.looks.column
+import app.mysaga.looks.dp
+import app.mysaga.looks.frost
+import app.mysaga.looks.label
+import app.mysaga.looks.onPress
 
 /** What this player can do, how smoothly it moved just now, and the way to the player's own settings. */
 class SettingsPage(private val activity: Activity, openPlayerSettings: () -> Unit) : LinearLayout(activity) {
