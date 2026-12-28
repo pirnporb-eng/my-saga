@@ -37,4 +37,14 @@ class CarHomeTest {
         // The last message is remembered while Android Auto is on, and must not be shown then.
         assertEquals("Tap to open", CarDisplay.autoState(Mode.AA, CarScreen.WAITING))
     }
+
+    @Test
+    fun `blurring keeps one colour as it is and mixes different ones`() {
+        val same = IntArray(48 * 27) { 0xFF102030.toInt() }
+        BlurredPicture.blur(same, 48, 27)
+        assertEquals(setOf(0xFF102030.toInt()), same.toSet())
+        val dot = IntArray(25) { if (it == 12) 0xFFFFFFFF.toInt() else 0xFF000000.toInt() }
+        BlurredPicture.blur(dot, 5, 5)
+        assertEquals(0xFF0A0A0A.toInt(), dot[12])
+    }
 }

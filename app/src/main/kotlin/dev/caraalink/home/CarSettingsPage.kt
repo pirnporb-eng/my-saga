@@ -18,7 +18,7 @@ import dev.caraalink.BuildConfig
 import dev.caraalink.link.CarScreenInfo
 import dev.caraalink.settings.AppSettings
 
-/** The second page: the theme, what opens first, and a few facts about the connection. */
+/** The last page: the theme, the home screen, what opens first, and a few facts about the connection. */
 class CarSettingsPage(context: Context) : LinearLayout(context) {
     private val themes = ThemePicker(context) { AppSettings.setCarTheme(context, it) }
 
@@ -31,10 +31,14 @@ class CarSettingsPage(context: Context) : LinearLayout(context) {
         })
         addView(panel(themes).apply { setPadding(context.dp(14), context.dp(16), context.dp(14), context.dp(16)) })
         val straight = Switch(context, AppSettings.openAutoFirst(context))
-        addView(panel(row("Open Android Auto first", straight) {
-            straight.flip()
-            AppSettings.setOpenAutoFirst(context, straight.on)
-        }))
+        addView(panel(
+            row("Home screen", HomeLookPicker(context, AppSettings.homeLook(context)) { AppSettings.setHomeLook(context, it) }),
+            line(),
+            row("Open Android Auto first", straight) {
+                straight.flip()
+                AppSettings.setOpenAutoFirst(context, straight.on)
+            },
+        ))
         addView(panel(
             row("Car screen", context.label("${CarScreenInfo.width} x ${CarScreenInfo.height}", 21, Colors.MUTED)),
             line(),
@@ -53,7 +57,7 @@ class CarSettingsPage(context: Context) : LinearLayout(context) {
 
     private fun row(name: String, end: View, press: (() -> Unit)? = null) = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        layoutParams = LayoutParams(MATCH_PARENT, context.dp(72))
+        layoutParams = LayoutParams(MATCH_PARENT, context.dp(66))
         addView(context.label(name, 24, Colors.TEXT, Fonts.title), LayoutParams(0, WRAP_CONTENT, 1f))
         addView(end)
         if (press != null) {

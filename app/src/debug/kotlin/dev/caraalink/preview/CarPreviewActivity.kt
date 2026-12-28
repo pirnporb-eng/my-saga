@@ -22,6 +22,7 @@ import dev.caraalink.radio.STATIONS
 import dev.caraalink.radio.Station
 import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
+import dev.caraalink.weather.WeatherNow
 
 /**
  * Debug builds only: shows on the phone what the car would show, through the same [CarDisplay], and passes
@@ -38,6 +39,7 @@ class CarPreviewActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CarScreenInfo.update(carWidth, carHeight, 0)
+        intent.getStringExtra("weather")?.let { WeatherNow.site = it }
         playPretendSong()
         car = CarDisplay(this, onOpenAa = ::showAuto)
         val view = SurfaceView(this)

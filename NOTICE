@@ -22,3 +22,6 @@ Foundation, version 3. It is distributed WITHOUT ANY WARRANTY. See LICENSE.
 
 The home screens (looks/) use the font Inter (SIL Open Font License 1.1) and icons from Lucide
 (ISC License). Their licences are in looks/src/main/assets.
+
+Weather data by Open-Meteo.com (https://open-meteo.com), licence CC BY 4.0.
+The radio plays through AndroidX Media3 (Apache License 2.0).

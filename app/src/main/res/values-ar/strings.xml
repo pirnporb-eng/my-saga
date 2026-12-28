@@ -77,6 +77,7 @@
     <string name="help_setup_again">إعادة الإعداد</string>
     <string name="made_by">مبني على AA Bridge من تطوير Ali Morgan</string>
     <string name="about_credit">وAA Bridge مبني على CarAALink من تطوير JObersi10</string>
+    <string name="about_weather">الطقس من Open-Meteo.com (CC BY 4.0)</string>
     <string name="about_license">مجاني ومفتوح المصدر، برخصة GPL-3.0</string>
     <string name="about_source">الكود المصدري</string>
     <string name="fgs_channel">الاتصال بالسيارة</string>

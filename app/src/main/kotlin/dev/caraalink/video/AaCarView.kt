@@ -2,6 +2,7 @@ package dev.caraalink.video
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.SurfaceTexture
@@ -60,6 +61,11 @@ class AaCarView(
         canvas.translate((area.left + texture.left).toFloat(), (area.top + texture.top).toFloat())
         texture.draw(canvas)
         canvas.restore()
+    }
+
+    /** The newest frame, made as small as [small]. */
+    fun copyPicture(small: Bitmap) {
+        if (hasPicture) texture.getBitmap(small)
     }
 
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")

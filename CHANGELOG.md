@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0] - 2026-12-29
+
+### Added
+- A second home screen, "Cards", with a big clock, the weather and three cards. Choose it in Settings on the car
+- Weather on both home screens: the temperature, the sky, and when rain is likely
+
+### Fixed
+- The live window shows all of Android Auto and no longer looks zoomed in
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

@@ -21,7 +21,7 @@ import app.mysaga.looks.picture
 import app.mysaga.looks.rounded
 import dev.caraalink.video.AaCarView
 
-/** A small live picture of Android Auto. A tap opens the real one. */
+/** All of Android Auto as a small live picture. Its shape differs from the window's, so a dark, blurred copy fills the rest. A tap opens the real one. */
 class LiveWindow(context: Context, open: () -> Unit) : FrameLayout(context) {
     private var auto: AaCarView? = null
     private val state = context.label("", 19, Colors.MUTED)
@@ -40,6 +40,7 @@ class LiveWindow(context: Context, open: () -> Unit) : FrameLayout(context) {
     }
 
     private val radius = context.dp(34).toFloat()
+    private val behind = BlurredPicture()
     private val shape = Path()
     private val area = RectF()
     private val inside = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#141A24") }
@@ -95,9 +96,9 @@ class LiveWindow(context: Context, open: () -> Unit) : FrameLayout(context) {
         if (live != null && live.hasPicture && live.width > 0) {
             canvas.save()
             canvas.clipPath(shape)
-            // Fills the window. What doesn't fit is cut mostly from the right, because the next turn is shown on the left.
-            val size = maxOf(width / live.width.toFloat(), height / live.height.toFloat())
-            canvas.translate((width - live.width * size) / 4, (height - live.height * size) / 2)
+            val size = minOf(width / live.width.toFloat(), height / live.height.toFloat())
+            behind.draw(canvas, live, width, height)
+            canvas.translate((width - live.width * size) / 2, (height - live.height * size) / 2)
             canvas.scale(size, size)
             live.drawPicture(canvas)
             canvas.restore()

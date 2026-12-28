@@ -4,6 +4,7 @@ import dev.caraalink.wireless.RememberedCar
 import android.content.Context
 import android.content.SharedPreferences
 import app.mysaga.looks.Theme
+import dev.caraalink.home.HomeLook
 import androidx.preference.PreferenceManager
 
 /**
@@ -73,15 +74,19 @@ object AppSettings {
     fun carTheme(context: Context): Theme = Theme.named(prefs(context).getString(CAR_THEME, null))
     fun setCarTheme(context: Context, theme: Theme) = prefs(context).edit().putString(CAR_THEME, theme.name).apply()
 
-    /** Calls [changed] when a theme is chosen, on the car or on the phone. Keep the result: it is what [stopWatching] needs. */
-    fun watchCarTheme(context: Context, changed: () -> Unit) =
-        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == CAR_THEME) changed() }
+    fun homeLook(context: Context): HomeLook = HomeLook.named(prefs(context).getString(HOME_LOOK, null))
+    fun setHomeLook(context: Context, look: HomeLook) = prefs(context).edit().putString(HOME_LOOK, look.name).apply()
+
+    /** Calls [changed] when a theme or a home screen is chosen, on the car or on the phone. Keep the result: it is what [stopWatching] needs. */
+    fun watchCarLook(context: Context, changed: () -> Unit) =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == CAR_THEME || key == HOME_LOOK) changed() }
             .also(prefs(context)::registerOnSharedPreferenceChangeListener)
 
     fun stopWatching(context: Context, watcher: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs(context).unregisterOnSharedPreferenceChangeListener(watcher)
 
     private const val CAR_THEME = "car_theme"
+    private const val HOME_LOOK = "home_look"
 
     /** The car screen's size and frame rate from its last connection, shown in Advanced settings. */
     fun lastCarScreen(context: Context): Triple<Int, Int, Int>? {

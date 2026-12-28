@@ -23,15 +23,22 @@ import app.mysaga.looks.dp
 import app.mysaga.looks.repaint
 import dev.caraalink.drive.DrivePage
 import dev.caraalink.radio.RadioPage
+import dev.caraalink.settings.AppSettings
 import dev.caraalink.video.AaCarView
+import dev.caraalink.weather.WeatherNow
 
 /**
  * The home screen on the car's display: a dock and four pages. It lies on top of Android Auto,
  * which keeps running below, so going back to it is instant.
  */
-class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () -> Unit) : FrameLayout(context), Choreographer.FrameCallback {
+class CarHome(context: Context, private val openAuto: () -> Unit, private val openMusic: () -> Unit) : FrameLayout(context), Choreographer.FrameCallback {
     private val pager = Pager(context)
-    private val home: CarHomePage
+    private val homePlace = FrameLayout(context) // holds [home], which is made again for another look
+    private var home: CarHomePage
+    private var homeLook = AppSettings.homeLook(context)
+    private var autoState = ""
+    private var liveAuto: AaCarView? = null
+    private val music = PhoneMusic(context)
     private val drive: DrivePage
     private val radio: RadioPage
     private val settings: CarSettingsPage
@@ -47,12 +54,14 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
 
     init {
         Fonts.load(context)
-        home = CarHomePage(context, PhoneMusic(context), openAuto, openMusic, openDrive = { pager.goTo(DRIVE) }, openRadio = { pager.goTo(RADIO) })
+        home = makeHome()
         radio = RadioPage(context)
         drive = DrivePage(context)
         settings = CarSettingsPage(context)
         status = PhoneStatus(context)
-        pager.addPage(home)
+        homePlace.clipChildren = false
+        homePlace.addView(home, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        pager.addPage(homePlace)
         pager.addPage(drive)
         pager.addPage(radio)
         pager.addPage(settings)
@@ -82,6 +91,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
     private val clock = Handler(Looper.getMainLooper())
     private val everySecond = object : Runnable {
         override fun run() {
+            WeatherNow.refresh(context)
             home.refresh()
             drive.refresh()
             radio.refresh()
@@ -90,11 +100,24 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
         }
     }
 
-    /** Shows [Theme.current]. The old look, kept as a picture on top, fades away. */
-    fun changeTheme() {
+    private fun makeHome() = CarHomePage(context, homeLook, music, openAuto, openMusic, openDrive = { pager.goTo(DRIVE) }, openRadio = { pager.goTo(RADIO) })
+
+    private fun changeHome(look: HomeLook) {
+        home.showLive(null)
+        homeLook = look
+        home = makeHome()
+        home.showAuto(autoState)
+        home.showLive(liveAuto)
+        homePlace.removeAllViews()
+        homePlace.addView(home, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    }
+
+    /** Shows [Theme.current] and the chosen home screen. The old look, kept as a picture on top, fades away. */
+    fun changeLook() {
         val old = if (isOpen && width > 0) Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) else null
         old?.let { draw(Canvas(it)) }
         setBackgroundResource(Theme.current.wallpaper)
+        AppSettings.homeLook(context).let { if (it != homeLook) changeHome(it) }
         settings.themeChanged()
         repaint()
         if (old == null) return
@@ -103,10 +126,16 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
         before.animate().alpha(0f).setDuration(450).withEndAction { removeView(before) }.start()
     }
 
-    fun showAuto(state: String) = home.showAuto(state)
+    fun showAuto(state: String) {
+        autoState = state
+        home.showAuto(state)
+    }
 
     /** Android Auto's view below this one, for the live window. Null while it is closed. */
-    fun showLive(auto: AaCarView?) = home.showLive(auto)
+    fun showLive(auto: AaCarView?) {
+        liveAuto = auto
+        home.showLive(auto)
+    }
 
     fun open(animate: Boolean) {
         if (isOpen) return

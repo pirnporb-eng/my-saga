@@ -24,7 +24,7 @@ import dev.caraalink.settings.AppSettings
 class CarWindow(context: Context, display: Display, private val openAuto: () -> Unit, private val openMusic: () -> Unit) : Presentation(context, display) {
     private lateinit var page: FrameLayout
     private lateinit var homeBar: View
-    private var themeWatcher: SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var lookWatcher: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var message: (() -> View)? = null
 
     /** Null on a tall screen, which the home screen isn't made for. */
@@ -48,17 +48,17 @@ class CarWindow(context: Context, display: Display, private val openAuto: () -> 
 
     override fun onStart() {
         super.onStart()
-        themeWatcher = AppSettings.watchCarTheme(context, ::changeTheme)
+        lookWatcher = AppSettings.watchCarLook(context, ::changeLook)
     }
 
     override fun onStop() {
         super.onStop()
-        themeWatcher?.let { AppSettings.stopWatching(context, it) }
+        lookWatcher?.let { AppSettings.stopWatching(context, it) }
     }
 
-    private fun changeTheme() {
+    private fun changeLook() {
         Theme.current = AppSettings.carTheme(context)
-        home?.changeTheme()
+        home?.changeLook()
         message?.let(::showMessage)
     }
 
