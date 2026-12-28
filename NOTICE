@@ -19,3 +19,6 @@ aasdk (https://github.com/opencardev/aasdk). See PROVENANCE.md in that folder.
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
 Foundation, version 3. It is distributed WITHOUT ANY WARRANTY. See LICENSE.
+
+The player app (player/) uses the font Inter (SIL Open Font License 1.1) and icons from Lucide
+(ISC License). Their licences are in player/src/main/assets.

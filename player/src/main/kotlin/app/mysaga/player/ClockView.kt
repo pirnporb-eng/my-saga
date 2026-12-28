@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 
@@ -12,11 +11,11 @@ import android.view.animation.DecelerateInterpolator
 class ClockView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Colors.TEXT
-        textSize = context.dp(210).toFloat()
-        typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+        textSize = context.dp(148).toFloat()
+        typeface = Fonts.clock
     }
-    private val digitWidth = paint.measureText("0")
-    private val rowHeight = context.dp(214)
+    private val rowHeight = context.dp(132)
+    private val tighter = context.dp(5)
     private var now = ""
     private var before = ""
     private var progress = 1f
@@ -28,9 +27,9 @@ class ClockView(context: Context) : View(context) {
         now = time
         contentDescription = time
         roll?.cancel()
+        requestLayout() // digits differ in width
         if (before.length != now.length) {
             progress = 1f
-            requestLayout()
             invalidate()
             return
         }
@@ -46,14 +45,14 @@ class ClockView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val baseline = rowHeight * 0.84f
+        val baseline = rowHeight * 0.9f
         var x = 0f
         for (i in now.indices) {
             val new = now[i].toString()
             val old = before.getOrNull(i)?.toString()
             if (progress < 1f && old != null && old != new) {
                 paint.alpha = (255 * (1f - progress)).toInt()
-                canvas.drawText(old, x, baseline - progress * rowHeight * 0.45f, paint)
+                canvas.drawText(old, x, baseline - progress * rowHeight * 0.4f, paint)
                 paint.alpha = (255 * progress).toInt()
                 canvas.drawText(new, x, baseline + (1f - progress) * rowHeight * 0.45f, paint)
                 paint.alpha = 255
@@ -64,10 +63,10 @@ class ClockView(context: Context) : View(context) {
         }
     }
 
-    private fun widthOf(char: Char) = if (char.isDigit()) digitWidth else paint.measureText(char.toString())
+    private fun widthOf(char: Char) = paint.measureText(char.toString()) - tighter
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-        val wanted = now.sumOf { widthOf(it).toDouble() }.toInt() + 1
+        val wanted = now.sumOf { widthOf(it).toDouble() }.toInt() + 2 * tighter
         setMeasuredDimension(resolveSize(wanted, widthSpec), rowHeight)
     }
 

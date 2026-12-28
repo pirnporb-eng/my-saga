@@ -40,15 +40,15 @@ class Pager(context: Context) : ViewGroup(context), Choreographer.FrameCallback 
     /** The page shown now, or the one it is moving to. */
     val page get() = (if (settling) spring.target else position).roundToInt()
 
-    private val lastPage get() = maxOf(0, childCount - 1)
+    private val lastPage get() = childCount - 1
 
-    fun setPages(pages: List<View>) {
-        removeAllViews()
-        for (page in pages) {
-            if (moving) page.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            addView(page)
-        }
-        if (page > lastPage) goTo(lastPage)
+    /**
+     * Each page is kept as a picture in the graphics chip, also while it is out of sight.
+     * Making those pictures when a swipe begins would make its first frame late.
+     */
+    fun addPage(page: View) {
+        page.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        addView(page)
     }
 
     fun goTo(page: Int) {
@@ -155,8 +155,6 @@ class Pager(context: Context) : ViewGroup(context), Choreographer.FrameCallback 
         moving = true
         lastFrame = 0L
         meter.start()
-        // While they move, the pages are pictures held by the graphics chip, not redrawn every frame.
-        for (i in 0 until childCount) getChildAt(i).setLayerType(View.LAYER_TYPE_HARDWARE, null)
         Choreographer.getInstance().postFrameCallback(this)
     }
 
@@ -181,7 +179,6 @@ class Pager(context: Context) : ViewGroup(context), Choreographer.FrameCallback 
     private fun stopMoving() {
         moving = false
         settling = false
-        for (i in 0 until childCount) getChildAt(i).setLayerType(View.LAYER_TYPE_NONE, null)
         meter.result()?.let(onMeasured)
     }
 
@@ -195,8 +192,6 @@ class Pager(context: Context) : ViewGroup(context), Choreographer.FrameCallback 
         for (i in 0 until childCount) {
             val page = getChildAt(i)
             val away = i - position
-            // A page out of sight is not drawn at all.
-            page.visibility = if (abs(away) < 1f) View.VISIBLE else View.INVISIBLE
             page.translationX = away * width
             page.alpha = 1f - 0.6f * abs(away).coerceAtMost(1f)
             val size = 1f - 0.06f * abs(away).coerceAtMost(1f)

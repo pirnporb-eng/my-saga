@@ -1,158 +1,124 @@
 package app.mysaga.player
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.hardware.usb.UsbManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.View
+import android.provider.Settings
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
-import android.widget.Toast
 
-/** Puts the header, the home pages, the panels and the bottom bar together. */
+/** Puts the dock and the three pages together, and keeps them fresh. */
 class MainActivity : Activity() {
     private val screen = Handler(Looper.getMainLooper())
-    private lateinit var icons: Icons
-    private lateinit var store: LayoutStore
-    private var layout: Layout? = null
+    private lateinit var apps: Apps
+    private lateinit var shortcuts: Shortcuts
+    private lateinit var music: Music
 
-    private lateinit var header: Header
-    private lateinit var home: HomeView
-    private lateinit var panels: PanelHost
-    private lateinit var bar: ShortcutBar
-    private lateinit var appsPanel: AppsPanel
-    private lateinit var clockPanel: ClockPanel
-    private lateinit var checkPanel: CheckPanel
+    private lateinit var pager: Pager
+    private lateinit var home: HomePage
+    private lateinit var appsPage: AppsPage
+    private lateinit var settings: SettingsPage
+    private var shown = emptyList<String>()
 
-    private lateinit var homeButton: Item
-    private lateinit var own: List<Item>
-    private var apps = emptyList<Item>()
-
-    private val changes = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = refresh()
+    private val minutes = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = home.refresh()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        icons = Icons(this)
-        store = LayoutStore(this)
-        layout = store.load()
+        Fonts.load(this)
+        apps = Apps(this)
+        shortcuts = Shortcuts(this, apps)
+        music = Music(this)
 
-        header = Header(this, ::goHome)
-        home = HomeView(this, ::askAbout)
-        panels = PanelHost(this, home)
-        bar = ShortcutBar(this, ::askAbout)
-        appsPanel = AppsPanel(this, ::askAbout)
-        clockPanel = ClockPanel(this)
-        checkPanel = CheckPanel(this)
-        home.pager.onMeasured = checkPanel::showSmoothness
+        pager = Pager(this)
+        home = HomePage(this, music, { pager.goTo(SETTINGS) }, { open(Shortcut.MUSIC) }, { goTo(APPS) })
+        appsPage = AppsPage(this) { if (!apps.open(it.component)) apps.sayItFailed() }
+        settings = SettingsPage(this) { if (!apps.open(Intent(Settings.ACTION_SETTINGS))) apps.sayItFailed() }
+        for (page in listOf(home, appsPage, settings)) pager.addPage(page)
 
-        homeButton = Item(ITEM_HOME, "Home", icons.home(), ::goHome)
-        own = listOf(
-            Item(ITEM_AUTO, "Android Auto", icons.auto()) { say("Android Auto is not in this version yet") },
-            Item(ITEM_APPS, "All Apps", icons.apps()) { open(appsPanel, "All Apps") },
-            Item(ITEM_CLOCK, "Clock", icons.clock()) { open(clockPanel, "Clock") },
-            Item(ITEM_CHECK, "Player Check", icons.check()) { open(checkPanel, "Player Check") },
-        )
+        val dock = Dock(this, listOf(
+            DockButton("Home", R.drawable.tile_home, HOME) { goTo(HOME) },
+            DockButton("Music", R.drawable.tile_music, null, hold = { choose(Shortcut.MUSIC) }) { open(Shortcut.MUSIC) },
+            DockButton("Phone", R.drawable.tile_phone, null, hold = { choose(Shortcut.PHONE) }) { open(Shortcut.PHONE) },
+            DockButton("All apps", R.drawable.tile_apps, APPS) { goTo(APPS) },
+            DockButton("Settings", R.drawable.tile_settings, SETTINGS) { goTo(SETTINGS) },
+        ))
+        pager.onMove = dock::moveTo
+        pager.onMeasured = settings::showSmoothness
 
-        setContentView(column().apply {
-            addView(header, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)))
-            addView(panels, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(84)))
+        val gap = dp(24)
+        setContentView(LinearLayout(this).apply {
+            addView(dock, LinearLayout.LayoutParams(dp(92), MATCH_PARENT).apply { setMargins(gap, gap, 0, gap) })
+            addView(pager, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
         })
-        header.showTitle("My Saga", canGoBack = false)
-        showItems()
-        checkPanel.load()
+        home.arrive()
+        settings.load()
     }
 
     override fun onStart() {
         super.onStart()
-        registerReceiver(changes, IntentFilter().apply {
+        registerReceiver(minutes, IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
-            addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
-            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         })
-        refresh()
+        music.start()
+        home.refresh()
         findApps() // one may have been added since
     }
 
     override fun onStop() {
         super.onStop()
-        unregisterReceiver(changes)
+        unregisterReceiver(minutes)
+        music.stop()
     }
 
-    /** Back closes a panel first, then goes to the first page, and then leaves the app. */
+    /** Back goes to the first page, and from there out of the app. */
     @Deprecated("The newer way needs Android 13")
     override fun onBackPressed() {
-        if (panels.open == null && home.pager.page == 0) super.onBackPressed() else goHome()
+        if (pager.page == HOME) super.onBackPressed() else goTo(HOME)
     }
 
-    private fun refresh() {
-        header.refresh()
-        clockPanel.refresh()
+    private fun goTo(page: Int) {
+        appsPage.stopChoosing()
+        pager.goTo(page)
+    }
+
+    private fun open(shortcut: Shortcut) {
+        if (!shortcuts.open(shortcut)) choose(shortcut)
+    }
+
+    private fun choose(shortcut: Shortcut) {
+        appsPage.startChoosing("Choose an app for ${shortcut.title}") { app ->
+            shortcuts.choose(shortcut, app)
+            goTo(HOME)
+        }
+        pager.goTo(APPS)
     }
 
     private fun findApps() {
         Thread {
-            val found = InstalledApps(this, icons).find()
+            val found = apps.find()
+            val names = found.map { it.component.flattenToString() }
             screen.post {
-                val changed = found.map { it.id } != apps.map { it.id }
-                if (changed) {
-                    apps = found
-                    if (layout == null) layout = Layout.first(found.map { it.id })
-                    showItems()
-                    appsPanel.show(own.filter { it.id != ITEM_APPS } + apps)
+                if (names != shown) {
+                    shown = names
+                    appsPage.show(found)
+                    home.showApps(found)
                 }
             }
         }.start()
     }
 
-    private fun showItems() {
-        // Before the apps are found, the first start shows only My Saga's own items.
-        val now = layout ?: Layout.first(emptyList())
-        val all = (own + apps).associateBy { it.id }
-        home.show(now.home.mapNotNull(all::get)) // an app that was removed is skipped
-        bar.show(listOf(homeButton) + now.bar.mapNotNull(all::get))
+    private companion object {
+        const val HOME = 0
+        const val APPS = 1
+        const val SETTINGS = 2
     }
-
-    private fun open(panel: View, title: String) {
-        panels.show(panel)
-        header.showTitle(title, canGoBack = true)
-    }
-
-    private fun goHome() {
-        if (panels.open != null) panels.close() else home.pager.goTo(0)
-        header.showTitle("My Saga", canGoBack = false)
-    }
-
-    /** Holding an icon asks where it should be. */
-    private fun askAbout(item: Item) {
-        val layout = layout ?: return
-        if (item.id == ITEM_HOME) return
-        val choices = mutableListOf<Pair<String, () -> Unit>>()
-        choices += (if (item.id in layout.bar) "Remove from the bottom bar" else "Add to the bottom bar") to {
-            if (!layout.toggleBar(item.id)) say("The bottom bar is full. Remove one first.")
-        }
-        if (item.id != ITEM_APPS) {
-            choices += (if (item.id in layout.home) "Remove from Home" else "Add to Home") to { layout.toggleHome(item.id) }
-        }
-        AlertDialog.Builder(this)
-            .setTitle(item.name)
-            .setItems(choices.map { it.first }.toTypedArray()) { _, chosen ->
-                choices[chosen].second()
-                store.save(layout)
-                showItems()
-            }
-            .show()
-    }
-
-    private fun say(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 }

@@ -18,8 +18,8 @@ android {
         applicationId = "app.mysaga.player"
         minSdk = 17 // Android 4.2.2, the version on the Saga's player
         targetSdk = 17
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     signingConfigs {
