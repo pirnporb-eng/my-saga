@@ -67,7 +67,7 @@ import androidx.compose.ui.graphics.Shape
 import dev.caraalink.wireless.RememberedCar
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, onAdvanced: () -> Unit) {
+fun SettingsScreen(updater: dev.caraalink.update.Updater, onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, onAdvanced: () -> Unit) {
     val context = LocalContext.current
     PageScaffold(stringResource(R.string.settings), onBack) {
         WirelessCarRow()
@@ -81,6 +81,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, 
                 GroupRow(shape, painterResource(R.drawable.ic_tune), stringResource(R.string.settings_advanced), stringResource(R.string.settings_advanced_sub), onClick = onAdvanced)
             },
         )
+        UpdateGroup(updater)
     }
 }
 

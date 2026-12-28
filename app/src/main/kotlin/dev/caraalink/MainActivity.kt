@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,12 +29,15 @@ import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.NearbyCarsScreen
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.SetupScreen
+import dev.caraalink.update.UpdateViewModel
 import dev.caraalink.ui.theme.SagaTheme
 
 enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
+
+    private val updates: UpdateViewModel by viewModels()
 
     companion object {
         private const val TAG = "MainActivity"
@@ -69,10 +73,12 @@ class MainActivity : ComponentActivity() {
                 when (screen) {
                     Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
                     Screen.HOME -> HomeScreen(
+                        updater = updates.updater,
                         onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenNearby = { openNearby(Screen.HOME) },
                     )
                     Screen.SETTINGS -> SettingsScreen(
+                        updater = updates.updater,
                         onBack = back,
                         onHelp = { fromSettings = true; screen = Screen.HELP },
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
@@ -182,8 +188,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        updates.updater.onAppLeft()
+    }
+
     override fun onStart() {
         super.onStart()
+        updates.updater.onAppOpened()
         // Opening the app connects to the remembered car; the cable and a running attempt both win.
         // Without Nearby devices the scan can only fail; Home's Connect without a cable asks for it instead.
         val canScan = checkSelfPermission(dev.caraalink.ui.NEARBY_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED

@@ -237,4 +237,20 @@
     <string name="adv_reconnecting">Reconnecting Android Auto with the new setting…</string>
     <string name="about_saga_auto">Based on Saga Auto by Moataz Galal Eldin</string>
     <string name="setup_later">Finish, I\'ll plug in at the car</string>
+    <string name="update_ready">Version %1$s is ready</string>
+    <string name="update_first_time">The first time, Android asks you to allow installs from My Saga.</string>
+    <string name="update_button">Update (%1$s)</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading, %1$d%%</string>
+    <string name="update_installing">Installing. The app closes when it is done. Open it again after that.</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_installed">You have version %1$s</string>
+    <string name="update_newest">You have the newest version</string>
+    <string name="update_check_failed">Couldn\'t check. Look at your internet, then try again.</string>
+    <string name="update_download_failed">The download didn\'t work. Look at your internet, then try again.</string>
+    <string name="update_not_allowed">To update, My Saga must be allowed to install apps.</string>
+    <string name="update_unplug">Unplug the phone from the car first. Updating closes the app.</string>
+    <string name="update_gone">This update isn\'t on GitHub any more.</string>
+    <string name="update_not_real">This file isn\'t a real My Saga update, so it wasn\'t installed.</string>
+    <string name="update_install_failed">Android couldn\'t install the update. Try again.</string>
 </resources>
