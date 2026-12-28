@@ -11,7 +11,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import dev.caraalink.diagnostics.DiagnosticLogger
-import dev.caraalink.home.GpsSpeed
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 
@@ -32,7 +31,6 @@ class DrivingGuard(
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             if (!location.hasSpeed()) return
-            GpsSpeed.update(location.speed)
             policy.onSpeed(location.speed, SystemClock.elapsedRealtime())
             publish()
         }

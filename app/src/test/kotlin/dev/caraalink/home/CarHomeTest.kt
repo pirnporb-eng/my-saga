@@ -22,6 +22,15 @@ class CarHomeTest {
     }
 
     @Test
+    fun `the player that plays wins over one that is paused`() {
+        val paused = Song("Old", "", "one", playing = false)
+        val playing = Song("New", "", "two", playing = true)
+        assertEquals(playing, PhoneMusic.pickSong(listOf(paused, playing)))
+        assertEquals(paused, PhoneMusic.pickSong(listOf(paused)))
+        assertNull(PhoneMusic.pickSong(emptyList()))
+    }
+
+    @Test
     fun `the widget says what Android Auto needs`() {
         assertEquals("Needs a tap on your phone", CarDisplay.autoState(Mode.STATUS, CarScreen.WAITING))
         assertEquals("Tap to start", CarDisplay.autoState(Mode.STATUS, CarScreen.CLOSED))

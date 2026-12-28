@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1] - 2026-12-28
+
+### Added
+- The song name, artist and player logo on the car's home screen, after turning on Song names in Settings
+- Signal, battery percentage and battery at the top right of the home screen
+
+### Fixed
+- GPS speed on the car's home screen keeps working after Android Auto is closed
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

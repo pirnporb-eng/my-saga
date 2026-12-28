@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
@@ -24,6 +25,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit) : FrameLayout(
     private val pager = Pager(context)
     private val home: CarHomePage
     private val settings: CarSettingsPage
+    private val status: PhoneStatus
 
     /** 0 is hidden, 1 is fully shown. */
     private val shown = Spring(stiffness = 14f)
@@ -37,6 +39,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit) : FrameLayout(
         Fonts.load(context)
         home = CarHomePage(context, PhoneMusic(context), openAuto)
         settings = CarSettingsPage(context)
+        status = PhoneStatus(context)
         pager.addPage(home)
         pager.addPage(settings)
         val dock = Dock(context, listOf(
@@ -54,6 +57,9 @@ class CarHome(context: Context, private val openAuto: () -> Unit) : FrameLayout(
             addView(dock, LinearLayout.LayoutParams(context.dp(92), MATCH_PARENT).apply { setMargins(gap, gap, 0, gap) })
             addView(pager, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
         }, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        addView(status, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+            setMargins(0, context.dp(26), context.dp(34), 0)
+        })
         visibility = GONE
     }
 
@@ -62,6 +68,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit) : FrameLayout(
         override fun run() {
             home.refresh()
             settings.refresh()
+            status.refresh()
             clock.postDelayed(this, 1_000)
         }
     }

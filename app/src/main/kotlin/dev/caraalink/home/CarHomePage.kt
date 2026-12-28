@@ -1,6 +1,7 @@
 package dev.caraalink.home
 
 import android.content.Context
+import android.text.TextUtils
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
@@ -29,11 +30,13 @@ class CarHomePage(context: Context, private val music: PhoneMusic, openAuto: () 
     private val clock = ClockView(context)
     private val date = context.label("", 25, Colors.TEXT, Fonts.title)
     private val autoState = context.label("", 18, Colors.MUTED)
-    private val musicState = context.label("", 18, Colors.MUTED)
+    private val songName = context.label("Music", 21, Colors.TEXT, Fonts.title).lines(2)
+    private val songArtist = context.label("", 18, Colors.MUTED).lines(1)
+    private val playerLogo = context.picture(R.drawable.tile_music)
+    private var shownPlayer: String? = null
     private val playIcon = context.picture(R.drawable.ic_play)
-    private val speed = context.label("", 92, Colors.TEXT, Fonts.clock)
+    private val speed = context.label("", 104, Colors.TEXT, Fonts.clock)
     private val speedNote = context.label("", 18, Colors.MUTED)
-    private val battery = context.label("", 18, Colors.TEXT)
     private var showsPause = false
 
     private val top = context.column().apply {
@@ -51,10 +54,10 @@ class CarHomePage(context: Context, private val music: PhoneMusic, openAuto: () 
     private val musicWidget = widget().apply {
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(context.picture(R.drawable.tile_music), LayoutParams(context.dp(80), context.dp(80)))
+            addView(playerLogo, LayoutParams(context.dp(80), context.dp(80)))
             addView(context.column().apply {
-                addView(context.label("Music", 23, Colors.TEXT, Fonts.title))
-                addView(musicState, below(6))
+                addView(songName)
+                addView(songArtist, below(6))
             }, LayoutParams(0, WRAP_CONTENT, 1f).apply { leftMargin = context.dp(16) })
         })
         addView(space())
@@ -66,10 +69,9 @@ class CarHomePage(context: Context, private val music: PhoneMusic, openAuto: () 
     }
     private val driveWidget = widget().apply {
         addView(speed)
-        addView(speedNote, below(2))
         addView(space())
-        addView(context.label("Phone battery", 18, Colors.MUTED))
-        addView(battery, below(6))
+        addView(context.label("km/h", 28, Colors.TEXT, Fonts.title))
+        addView(speedNote, below(8))
     }
 
     init {
@@ -96,8 +98,11 @@ class CarHomePage(context: Context, private val music: PhoneMusic, openAuto: () 
         clock.show(SimpleDateFormat(pattern, Locale.ENGLISH).format(now))
         date.change(SimpleDateFormat("EEEE, d MMMM", Locale.ENGLISH).format(now))
 
-        val playing = music.playing
-        musicState.change(if (playing) "Playing" else "Not playing")
+        val song = music.song()
+        val playing = song?.playing ?: music.somethingPlays
+        songName.change(song?.title ?: "Music")
+        songArtist.change(song?.artist ?: if (playing) "Playing" else "Not playing")
+        showPlayer(song?.player)
         if (playing != showsPause) {
             showsPause = playing
             playIcon.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
@@ -105,8 +110,28 @@ class CarHomePage(context: Context, private val music: PhoneMusic, openAuto: () 
 
         val kmh = GpsSpeed.kmh()
         speed.change(kmh?.toString() ?: "--")
-        speedNote.change(if (kmh == null) "Waiting for GPS" else "km/h by GPS")
-        battery.change(batteryLine(context))
+        speedNote.change(if (kmh == null) "Waiting for GPS" else "By GPS")
+    }
+
+    /** The logo of the app that plays, on the same white tile as other apps, or My Saga's own music icon. */
+    private fun showPlayer(player: String?) {
+        if (player == shownPlayer) return
+        shownPlayer = player
+        val logo = player?.let(music::logoOf)
+        val edge = if (logo == null) 0 else context.dp(12)
+        playerLogo.setPadding(edge, edge, edge, edge)
+        if (logo == null) {
+            playerLogo.background = null
+            playerLogo.setImageResource(R.drawable.tile_music)
+        } else {
+            playerLogo.setBackgroundResource(R.drawable.plate)
+            playerLogo.setImageDrawable(logo)
+        }
+    }
+
+    private fun android.widget.TextView.lines(most: Int) = apply {
+        maxLines = most
+        ellipsize = TextUtils.TruncateAt.END
     }
 
     private fun widget() = context.column().apply {

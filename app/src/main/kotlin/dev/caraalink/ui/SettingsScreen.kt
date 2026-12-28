@@ -72,6 +72,7 @@ fun SettingsScreen(updater: dev.caraalink.update.Updater, onBack: () -> Unit, on
     PageScaffold(stringResource(R.string.settings), onBack) {
         WirelessCarRow()
         Group(
+            { shape -> SongNamesRow(shape) },
             { shape -> TypingRow(shape) },
         )
         Group(

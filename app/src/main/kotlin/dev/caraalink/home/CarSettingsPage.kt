@@ -44,7 +44,7 @@ class CarSettingsPage(context: Context) : LinearLayout(context) {
         refresh()
     }
 
-    fun refresh() = battery.change(batteryLine(context))
+    fun refresh() = battery.change(PhoneBattery.now(context)?.toString().orEmpty())
 
     private fun panel(vararg rows: View) = context.column().apply {
         frost(30)

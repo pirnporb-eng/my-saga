@@ -190,6 +190,7 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
                         })
                     }
                 }
+                if (!rememberSongAccess()) Group({ shape -> SongNamesRow(shape, highlight = true) })
                 Group(
                     { shape ->
                         GroupRow(

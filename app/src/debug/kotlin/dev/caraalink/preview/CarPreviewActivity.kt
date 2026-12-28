@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.Paint
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.Surface
@@ -21,6 +24,7 @@ import dev.caraalink.video.CarScreen
  */
 class CarPreviewActivity : Activity() {
     private lateinit var car: CarDisplay
+    private lateinit var music: MediaSession
     private val carWidth by lazy { intent.getIntExtra("width", 1024) }
     private val carHeight by lazy { intent.getIntExtra("height", 600) }
 
@@ -28,6 +32,7 @@ class CarPreviewActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CarScreenInfo.update(carWidth, carHeight, 0)
+        playPretendSong()
         car = CarDisplay(this, onOpenAa = ::showAuto)
         val view = SurfaceView(this)
         view.holder.setFixedSize(carWidth, carHeight)
@@ -60,6 +65,24 @@ class CarPreviewActivity : Activity() {
         car.showAa(1280, 720, onSurface = { it?.let(::paintStandIn) }, onTouch = { _, _, _ -> })
     }
 
+    /** Stands in for a music app. The logo is My Saga's own, because this app is the one that says it plays. */
+    private fun playPretendSong() {
+        music = MediaSession(this, "preview").apply {
+            setMetadata(MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "A song with quite a long name")
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Example artist").build())
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() = say(PlaybackState.STATE_PLAYING)
+                override fun onPause() = say(PlaybackState.STATE_PAUSED)
+            })
+            isActive = true
+        }
+        say(PlaybackState.STATE_PLAYING)
+    }
+
+    private fun say(state: Int) = music.setPlaybackState(PlaybackState.Builder()
+        .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE).setState(state, 0, 1f).build())
+
     private fun paintStandIn(surface: Surface) {
         val canvas = surface.lockCanvas(null)
         canvas.drawColor(Color.rgb(24, 32, 44))
@@ -70,6 +93,7 @@ class CarPreviewActivity : Activity() {
 
     override fun onDestroy() {
         car.release()
+        music.release()
         super.onDestroy()
     }
 }

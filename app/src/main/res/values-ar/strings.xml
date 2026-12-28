@@ -121,6 +121,12 @@
     <string name="battery_charging">يشحن</string>
     <string name="battery_not_charging">لا يشحن</string>
     <string name="battery_not_charging_car">لا يشحن. قد يكون منفذ USB في السيارة ضعيفًا</string>
+    <string name="songs_title">أسماء الأغاني على شاشة السيارة</string>
+    <string name="songs_off">متوقف. اضغط للتفعيل لتظهر الأغنية وتطبيقها على شاشة السيارة.</string>
+    <string name="songs_on">مفعّل</string>
+    <string name="songs_ask">يسمي أندرويد هذا الوصول إلى الإشعارات. يستخدمه My Saga فقط لمعرفة الأغنية التي تعمل، ولا يقرأ إشعاراتك.\n\nفي الشاشة التالية، فعّل My Saga.\n\nإذا قال أندرويد إن الإعداد مقيّد، اضغط معلومات التطبيق هنا، ثم ⋮ ثم السماح بالإعدادات المقيّدة، وحاول مرة أخرى.</string>
+    <string name="songs_continue">متابعة</string>
+    <string name="songs_app_info">معلومات التطبيق</string>
     <string name="settings_typing">السماح بالكتابة أثناء الحركة</string>
     <string name="settings_typing_on">مفعّل: لوحة المفاتيح تعمل بأي سرعة</string>
     <string name="settings_typing_off">متوقف: تفتح الكتابة عند توقف السيارة</string>

@@ -141,6 +141,12 @@
     <string name="battery_charging">Charging</string>
     <string name="battery_not_charging">Not charging</string>
     <string name="battery_not_charging_car">Not charging. The car\'s USB port may be too weak</string>
+    <string name="songs_title">Song names on the car</string>
+    <string name="songs_off">Off. Tap to turn on, so the car shows the song and its player.</string>
+    <string name="songs_on">On</string>
+    <string name="songs_ask">Android calls this notification access. My Saga uses it only to see the song that is playing, and doesn\'t read your notifications.\n\nOn the next screen, turn on My Saga.\n\nIf Android says it\'s a restricted setting, tap App info here, then ⋮ and Allow restricted settings, and try again.</string>
+    <string name="songs_continue">Continue</string>
+    <string name="songs_app_info">App info</string>
     <string name="settings_typing">Allow typing while moving</string>
     <string name="settings_typing_on">On: the keyboard works at any speed</string>
     <string name="settings_typing_off">Off: typing unlocks when the car stops</string>

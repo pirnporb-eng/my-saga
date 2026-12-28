@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.home.GpsSpeed
 import dev.caraalink.settings.AppSettings
 import android.view.MotionEvent
 import android.view.Surface
@@ -25,6 +26,7 @@ class CarDisplay(
 
     private val main = Handler(Looper.getMainLooper())
     private val logger = DiagnosticLogger(context, "car-display")
+    private val gps = GpsSpeed(context)
     private var carDisplay: VirtualDisplay? = null
     private var window: CarWindow? = null
     /** Remembered when the window has to be made again. */
@@ -44,6 +46,7 @@ class CarDisplay(
             val dm = context.getSystemService(DisplayManager::class.java)
             carDisplay = dm.createVirtualDisplay("CarAALink", w, h, dpi, surface, 0)
             if (carDisplay == null) logger.log("createVirtualDisplay returned null -- the car gets no picture")
+            gps.start()
         } else {
             val now = window?.context?.resources?.displayMetrics
             if (now != null && (now.widthPixels != w || now.heightPixels != h)) closeWindow() // it was laid out for the old size
@@ -154,6 +157,7 @@ class CarDisplay(
     fun redraw() = main.post { window?.window?.decorView?.invalidate() }
 
     fun release() = main.post {
+        gps.stop()
         window?.dismiss()
         window = null
         carDisplay?.release()
