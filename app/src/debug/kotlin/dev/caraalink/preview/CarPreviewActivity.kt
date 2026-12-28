@@ -8,6 +8,9 @@ import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.SurfaceHolder
@@ -83,12 +86,36 @@ class CarPreviewActivity : Activity() {
     private fun say(state: Int) = music.setPlaybackState(PlaybackState.Builder()
         .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE).setState(state, 0, 1f).build())
 
+    /** A pretend map with a road that moves, to see that the live window is really live. */
     private fun paintStandIn(surface: Surface) {
-        val canvas = surface.lockCanvas(null)
-        canvas.drawColor(Color.rgb(24, 32, 44))
-        val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 44f; textAlign = Paint.Align.CENTER }
-        canvas.drawText("Android Auto runs here", 640f, 370f, words)
-        surface.unlockCanvasAndPost(canvas)
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 34f }
+        val started = SystemClock.uptimeMillis()
+        // On a thread of its own, like the real video decoder. On the main thread it would wait for a window that waits for it.
+        val hands = HandlerThread("pretend-map").run { start(); Handler(looper) }
+        val draw = object : Runnable {
+            override fun run() {
+                if (!surface.isValid) return hands.looper.quit()
+                val gone = (SystemClock.uptimeMillis() - started) / 12f
+                val canvas = surface.lockCanvas(null)
+                canvas.drawColor(Color.rgb(27, 36, 48))
+                line.color = Color.rgb(51, 64, 79)
+                line.strokeWidth = 14f
+                for (i in -1..5) {
+                    val y = i * 180f + gone % 180f
+                    canvas.drawLine(0f, y, 1280f, y + 60f, line)
+                    canvas.drawLine(i * 260f + 60f, 0f, i * 260f + 120f, 720f, line)
+                }
+                line.color = Color.rgb(62, 155, 255)
+                line.strokeWidth = 24f
+                canvas.drawLine(690f, 720f, 720f, 0f, line)
+                canvas.drawCircle(700f, 480f, 34f, words)
+                canvas.drawText("Pretend map", 60f, 80f, words)
+                surface.unlockCanvasAndPost(canvas)
+                hands.postDelayed(this, 33)
+            }
+        }
+        hands.post(draw)
     }
 
     override fun onDestroy() {

@@ -2,6 +2,7 @@ package dev.caraalink.video
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.SurfaceTexture
 import android.view.Gravity
@@ -43,12 +44,29 @@ class AaCarView(
 ) : FrameLayout(context) {
 
     private var surface: Surface? = null
+    private val texture = TextureView(context)
+
+    /** False until the first frame of Android Auto is there. */
+    var hasPicture = false
+        private set
+
+    /** Called for every new frame. */
+    var onPicture: (() -> Unit)? = null
+
+    /** Draws the newest frame somewhere else too, in this view's own size. It is the same picture, so nothing is decoded twice. */
+    fun drawPicture(canvas: Canvas) {
+        val area = texture.parent as View
+        canvas.save()
+        canvas.translate((area.left + texture.left).toFloat(), (area.top + texture.top).toFloat())
+        texture.draw(canvas)
+        canvas.restore()
+    }
+
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")
 
     init {
         setBackgroundColor(Color.BLACK)
         val area = FrameLayout(context)
-        val texture = TextureView(context)
         // The handshake can take a while; say so until the first frame lands instead of showing black.
         val starting = TextView(context).apply {
             setText(dev.caraalink.R.string.car_starting)
@@ -63,6 +81,7 @@ class AaCarView(
             }
             override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
             override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                hasPicture = false
                 onSurface(null)
                 surface?.release()
                 surface = null
@@ -70,6 +89,9 @@ class AaCarView(
             }
             override fun onSurfaceTextureUpdated(st: SurfaceTexture) {
                 if (starting.visibility != View.GONE) starting.visibility = View.GONE
+                hasPicture = true
+                // Later, not now: this is called while the window draws, too early to ask for the next drawing.
+                onPicture?.let { tell -> post { tell() } }
             }
         }
         // Multi-touch (pinch/rotate): AA's TouchEvent.touch_location is a

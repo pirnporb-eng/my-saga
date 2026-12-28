@@ -66,6 +66,12 @@ class AaSessionProbe(
     )
 
     companion object {
+        /** One press or release of a car button, see [pressKey]. */
+        internal fun keyReport(keycode: Int, down: Boolean, micros: Long): ByteArray {
+            val key = AaProtobuf.Writer().int(1, keycode).int(2, if (down) 1 else 0).int(3, 0).int(4, 0)
+            return AaProtobuf.Writer().varint(1, micros).message(4, AaProtobuf.Writer().message(1, key.build()).build()).build()
+        }
+
         private const val TAG = "AaSessionProbe"
         private const val SHUTDOWN_ACK_TIMEOUT_MS = 1_000L
         private const val SENSOR_NIGHT_MODE = 10L

@@ -21,11 +21,14 @@ import app.mysaga.looks.frost
 import app.mysaga.looks.label
 import app.mysaga.looks.onPress
 import app.mysaga.looks.picture
+import dev.caraalink.drive.DrivePage
+import dev.caraalink.drive.TripMeter
+import dev.caraalink.video.AaCarView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** The first page: the date and time, and three glass widgets for Android Auto, music and the drive. */
+/** The first page: the date and time, and a stage with Android Auto live in front, music on the left and the speed on the right. */
 class CarHomePage(
     context: Context,
     private val music: PhoneMusic,
@@ -33,71 +36,61 @@ class CarHomePage(
     openMusic: () -> Unit,
     openDrive: () -> Unit,
 ) : LinearLayout(context) {
-    private val clock = ClockView(context)
-    private val date = context.label("", 25, Colors.TEXT, Fonts.title)
-    private val autoState = context.label("", 18, Colors.MUTED)
+    private val clock = ClockView(context, 92)
+    private val date = context.label("", 23, Colors.TEXT, Fonts.title)
     private val songName = context.label("Music", 21, Colors.TEXT, Fonts.title).lines(2)
     private val songArtist = context.label("", 18, Colors.MUTED).lines(1)
     private val playerLogo = context.picture(R.drawable.tile_music)
     private var shownPlayer: String? = null
     private val playIcon = context.picture(R.drawable.ic_play)
-    private val speed = context.label("", 104, Colors.TEXT, Fonts.clock)
+    private val speed = context.label("", 88, Colors.TEXT, Fonts.clock)
     private val speedNote = context.label("", 18, Colors.MUTED)
     private var showsPause = false
 
-    private val top = context.column().apply {
-        gravity = Gravity.CENTER
-        addView(date, LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = context.dp(14) })
-        addView(clock, LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+    private val header = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(clock)
+        addView(date, LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = context.dp(18) })
     }
-    private val autoWidget = widget().apply {
-        addView(context.picture(R.drawable.tile_auto), LayoutParams(context.dp(80), context.dp(80)))
-        addView(space())
-        addView(context.label("Android Auto", 28, Colors.TEXT, Fonts.title))
-        addView(autoState, below(8))
-        onPress(openAuto)
-    }
-    private val musicWidget = widget().apply {
-        addView(LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(playerLogo, LayoutParams(context.dp(80), context.dp(80)))
-            addView(context.column().apply {
-                addView(songName)
-                addView(songArtist, below(6))
-            }, LayoutParams(0, WRAP_CONTENT, 1f).apply { leftMargin = context.dp(16) })
-        })
+    private val live = LiveWindow(context, openAuto)
+    private val musicCard = card(leftSide = true).apply {
+        addView(playerLogo, LayoutParams(context.dp(76), context.dp(76)))
+        addView(songName, below(16))
+        addView(songArtist, below(6))
         addView(space())
         addView(LinearLayout(context).apply {
-            addView(control("Previous song", context.picture(R.drawable.ic_previous), 44, music::previous))
-            addView(control("Play or pause", playIcon, 62, music::playOrPause))
-            addView(control("Next song", context.picture(R.drawable.ic_next), 44, music::next))
-        }, LayoutParams(MATCH_PARENT, context.dp(92)))
+            addView(control("Previous song", context.picture(R.drawable.ic_previous), 32, music::previous))
+            addView(control("Play or pause", playIcon, 46, music::playOrPause))
+            addView(control("Next song", context.picture(R.drawable.ic_next), 32, music::next))
+        }, LayoutParams(MATCH_PARENT, context.dp(84)))
         onPress(openMusic)
     }
-    private val driveWidget = widget().apply {
-        addView(speed)
+    private val driveCard = card(leftSide = false).apply {
+        gravity = Gravity.END
+        addView(speed, LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        addView(context.label("km/h", 24, Colors.TEXT, Fonts.title), below(4))
         addView(space())
-        addView(context.label("km/h", 28, Colors.TEXT, Fonts.title))
-        addView(speedNote, below(8))
+        addView(speedNote.apply { gravity = Gravity.END })
         onPress(openDrive)
     }
+    private val stage = Stage(context, musicCard, live, driveCard)
 
     init {
         orientation = VERTICAL
         val gap = context.dp(24)
         setPadding(gap, gap, gap, gap)
-        addView(top, LayoutParams(MATCH_PARENT, 0, 1f))
-        val row = LinearLayout(context)
-        row.addView(autoWidget, LayoutParams(0, MATCH_PARENT, 1f))
-        row.addView(musicWidget, LayoutParams(0, MATCH_PARENT, 1.12f).apply { setMargins(context.dp(18), 0, context.dp(18), 0) })
-        row.addView(driveWidget, LayoutParams(0, MATCH_PARENT, 0.9f))
-        addView(row, LayoutParams(MATCH_PARENT, context.dp(270)))
+        clipChildren = false
+        clipToPadding = false
+        addView(header, LayoutParams(MATCH_PARENT, context.dp(92)))
+        addView(stage, LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = context.dp(10) })
         refresh()
     }
 
-    fun arrive() = listOf(top, autoWidget, musicWidget, driveWidget).forEachIndexed { i, view -> view.arrive(i) }
+    fun arrive() = listOf(header, live, musicCard, driveCard).forEachIndexed { i, view -> view.arrive(i) }
 
-    fun showAuto(state: String) = autoState.change(state)
+    fun showAuto(state: String) = live.say(state)
+
+    fun showLive(auto: AaCarView?) = live.show(auto)
 
     /** Called every second while the page can be seen. Only what changed is drawn again. */
     fun refresh() {
@@ -118,7 +111,7 @@ class CarHomePage(
 
         val kmh = GpsSpeed.kmh()
         speed.change(kmh?.toString() ?: "--")
-        speedNote.change(if (kmh == null) "Waiting for GPS" else "By GPS")
+        speedNote.change(if (kmh == null) "Waiting\nfor GPS" else "Trip A\n" + DrivePage.km(TripMeter.trips(context).a))
     }
 
     /** The logo of the app that plays, on the same white tile as other apps, or My Saga's own music icon. */
@@ -142,10 +135,12 @@ class CarHomePage(
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    private fun widget() = context.column().apply {
-        frost(38)
-        val edge = context.dp(22)
-        setPadding(edge, edge, edge, edge)
+    /** The inner side lies under the live window, so it keeps more room there. */
+    private fun card(leftSide: Boolean) = context.column().apply {
+        frost(34)
+        val edge = context.dp(18)
+        val under = context.dp(Stage.UNDER + 10)
+        setPadding(if (leftSide) edge else under, edge, if (leftSide) under else edge, edge)
     }
 
     /** Pushes what follows to the bottom. */

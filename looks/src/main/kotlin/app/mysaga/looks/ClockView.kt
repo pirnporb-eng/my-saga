@@ -8,14 +8,14 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 
 /** The big clock. When the minute changes, only the digits that changed roll up. */
-class ClockView(context: Context) : View(context) {
+class ClockView(context: Context, size: Int = 148) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Colors.TEXT
-        textSize = context.dp(148).toFloat()
+        textSize = context.dp(size).toFloat()
         typeface = Fonts.clock
     }
-    private val rowHeight = context.dp(132)
-    private val tighter = context.dp(5)
+    private val rowHeight = context.dp(size * 132 / 148)
+    private val tighter = context.dp(size * 5 / 148)
     private var now = ""
     private var before = ""
     private var progress = 1f

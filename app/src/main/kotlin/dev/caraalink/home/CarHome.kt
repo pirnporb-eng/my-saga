@@ -22,6 +22,7 @@ import app.mysaga.looks.Theme
 import app.mysaga.looks.dp
 import app.mysaga.looks.repaint
 import dev.caraalink.drive.DrivePage
+import dev.caraalink.video.AaCarView
 
 /**
  * The home screen on the car's display: a dock and three pages. It lies on top of Android Auto,
@@ -98,6 +99,9 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
 
     fun showAuto(state: String) = home.showAuto(state)
 
+    /** Android Auto's view below this one, for the live window. Null while it is closed. */
+    fun showLive(auto: AaCarView?) = home.showLive(auto)
+
     fun open(animate: Boolean) {
         if (isOpen) return
         isOpen = true
@@ -148,7 +152,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () 
 
     private fun place() {
         alpha = shown.value.coerceIn(0f, 1f)
-        val size = 1f + 0.08f * (1f - shown.value)
+        val size = 1f + 0.3f * (1f - shown.value) // as if one goes in through the live window
         scaleX = size
         scaleY = size
     }

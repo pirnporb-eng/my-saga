@@ -72,6 +72,7 @@ class CarWindow(context: Context, display: Display, private val openAuto: () -> 
     fun showPage(view: View) {
         message = null
         page.removeAllViews()
+        home?.showLive(view as? AaCarView)
         page.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 

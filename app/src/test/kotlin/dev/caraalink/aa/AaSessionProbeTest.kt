@@ -57,4 +57,11 @@ class AaSessionProbeTest {
         assertEquals(1, accepted.size)
         server.close()
     }
+
+    @Test fun `a car button is keycode and down inside the input report`() {
+        val report = AaProtobuf.parse(AaSessionProbe.keyReport(65537, down = true, micros = 7))
+        assertEquals(listOf(1, 4), report.map { it.number })
+        val key = AaProtobuf.parse(AaProtobuf.parse(report[1].bytes!!).single().bytes!!)
+        assertEquals(listOf(65537L, 1L), key.take(2).map { it.varint })
+    }
 }

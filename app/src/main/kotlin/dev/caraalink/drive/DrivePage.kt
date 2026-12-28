@@ -26,7 +26,7 @@ class DrivePage(context: Context) : LinearLayout(context) {
     private val distance = value()
     private val time = value()
     private val average = value()
-    private val top = value()
+    private val fastest = value()
     private val tripA = value(30)
     private val tripB = value(30)
     private val odometer = value(30)
@@ -46,7 +46,7 @@ class DrivePage(context: Context) : LinearLayout(context) {
             addView(panel().apply {
                 addView(context.label("This drive", 18, Colors.MUTED))
                 addView(pair("Distance", distance, "Time", time))
-                addView(pair("Average", average, "Top speed", top))
+                addView(pair("Average", average, "Top speed", fastest))
             }, LayoutParams(MATCH_PARENT, 0, 1.75f))
             addView(LinearLayout(context).apply {
                 addView(trip("Trip A", tripA) { TripMeter.resetA(context) }, LayoutParams(0, MATCH_PARENT, 1f))
@@ -72,7 +72,7 @@ class DrivePage(context: Context) : LinearLayout(context) {
         distance.change(km(now.drive))
         time.change(clock(now.driveTime))
         average.change("${now.averageKmh} km/h")
-        top.change("${(now.topSpeed * 3.6f).toInt()} km/h")
+        fastest.change("${(now.topSpeed * 3.6f).toInt()} km/h")
         tripA.change(km(now.a))
         tripB.change(km(now.b))
         odometer.change(now.odometer?.let { String.format(Locale.ENGLISH, "%,d km", (it / 1000).toLong()) } ?: "Not set")
