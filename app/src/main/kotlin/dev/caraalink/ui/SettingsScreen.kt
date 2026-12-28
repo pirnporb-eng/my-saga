@@ -109,7 +109,12 @@ private fun WirelessCarRow() {
 private fun BluetoothStartRow(shape: Shape) {
     val context = LocalContext.current
     var chosen by remember { mutableStateOf(AppSettings.autoStartDevice(context)) }
-    val pick = { pickBluetoothDevice(context) { chosen = it } }
+    val pick = {
+        pickBluetoothDevice(context, R.string.settings_bt_start, R.string.settings_bt_start_none) { device ->
+            AppSettings.setAutoStartDevice(context, device)
+            chosen = device
+        }
+    }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) pick() }
     GroupRow(
         shape,
@@ -126,23 +131,21 @@ private fun BluetoothStartRow(shape: Shape) {
 }
 
 @SuppressLint("MissingPermission")
-private fun pickBluetoothDevice(context: Context, onPicked: (RememberedCar?) -> Unit) {
+internal fun pickBluetoothDevice(context: Context, title: Int, nonePaired: Int, onPicked: (RememberedCar?) -> Unit) {
     val bonded = runCatching {
         context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()
             .map { RememberedCar(it.name ?: it.address, it.address) }
             .sortedBy { it.name.lowercase() }
     }.getOrDefault(emptyList())
     if (bonded.isEmpty()) {
-        Toast.makeText(context, R.string.settings_bt_start_none, Toast.LENGTH_LONG).show()
+        Toast.makeText(context, nonePaired, Toast.LENGTH_LONG).show()
         return
     }
     val labels = bonded.map { it.name } + context.getString(R.string.settings_bt_start_off)
     AlertDialog.Builder(context)
-        .setTitle(R.string.settings_bt_start)
+        .setTitle(title)
         .setItems(labels.toTypedArray()) { _, index ->
-            val device = bonded.getOrNull(index)
-            AppSettings.setAutoStartDevice(context, device)
-            onPicked(device)
+            onPicked(bonded.getOrNull(index))
         }
         .show()
 }

@@ -108,7 +108,7 @@ private fun stopLink(context: Context) {
 }
 
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit) {
+fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, onOpenMeter: () -> Unit) {
     val context = LocalContext.current
     val serverRunning = rememberServerRunning()
     val connection = rememberConnection()
@@ -206,6 +206,9 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit) {
                                 },
                             ),
                         )
+                    },
+                    { shape ->
+                        GroupRow(shape, painterResource(R.drawable.ic_meter), stringResource(R.string.meter_title), stringResource(R.string.meter_row_body), onClick = onOpenMeter)
                     },
                     { shape -> BatteryRow(shape, onCable = carConnected && cable) },
                 )

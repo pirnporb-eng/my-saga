@@ -4,7 +4,7 @@
     <string name="car_waiting_body">افتح Android Auto، واضغط ⋮، ثم Start head unit server.</string>
     <string name="car_starting">جارٍ تشغيل Android Auto…</string>
     <string name="car_not_responding_title">Android Auto لا يستجيب</string>
-    <string name="car_not_responding_body">على هاتفك، افتح Saga Auto واضغط «افتح Android Auto».</string>
+    <string name="car_not_responding_body">على هاتفك، افتح My Saga واضغط «افتح Android Auto».</string>
     <string name="car_closed_title">تم إغلاق Android Auto</string>
     <string name="car_open_aa">افتح Android Auto</string>
     <string name="notif_needs_tap_title">Android Auto يحتاج لضغطة منك</string>
@@ -26,7 +26,7 @@
     <string name="home_choose_car">اختيار سيارة أخرى</string>
     <string name="home_found_nearby">تم العثور على %1$s بالقرب منك</string>
     <string name="home_wifi_off_title">شغّل الواي فاي</string>
-    <string name="home_wifi_off_body">يحتاج Saga Auto إلى تشغيل الواي فاي للوصول إلى سيارتك. لا داعي للاتصال بأي شبكة.</string>
+    <string name="home_wifi_off_body">يحتاج My Saga إلى تشغيل الواي فاي للوصول إلى سيارتك. لا داعي للاتصال بأي شبكة.</string>
     <string name="home_wifi_settings">إعدادات الواي فاي</string>
     <string name="home_disconnect">قطع الاتصال</string>
     <string name="home_send_logs">إرسال السجلات</string>
@@ -55,14 +55,14 @@
     <string name="setup_server_title">شغّل خادم Android Auto</string>
     <string name="setup_server_body">اضغط ⋮، ثم Start head unit server.</string>
     <string name="setup_car_title">اتصل بسيارتك</string>
-    <string name="setup_car_body">وصّل الهاتف بمنفذ USB في السيارة، ثم اختر Saga Auto و«دائمًا». ويمكنك أيضًا تجربة الاتصال بدون كابل.</string>
+    <string name="setup_car_body">وصّل الهاتف بمنفذ USB في السيارة، ثم اختر My Saga و«دائمًا». ويمكنك أيضًا تجربة الاتصال بدون كابل.</string>
     <string name="nearby_title">السيارات القريبة</string>
     <string name="nearby_looking">جارٍ البحث عن سيارتك…</string>
     <string name="nearby_tap">اضغط للاتصال</string>
     <string name="nearby_your_car">سيارتك</string>
     <string name="nearby_hint">لا تظهر؟ تأكد أن شاشة السيارة تعمل وتعرض صفحة ربط الهاتف.</string>
     <string name="nearby_permission_title">السماح بالأجهزة القريبة</string>
-    <string name="nearby_permission_body">يحتاج Saga Auto إلى إذن الأجهزة القريبة للعثور على سيارتك.</string>
+    <string name="nearby_permission_body">يحتاج My Saga إلى إذن الأجهزة القريبة للعثور على سيارتك.</string>
     <string name="settings_wireless_car">السيارة اللاسلكية</string>
     <string name="settings_forget">إزالة</string>
     <string name="settings_updates">البحث عن تحديثات</string>
@@ -73,7 +73,7 @@
     <string name="help_tap_q">Android Auto يحتاج لضغطة</string>
     <string name="help_tap_a">يتوقف خادم Android Auto عند إعادة تشغيل الهاتف. اضغط على الإشعار، ثم ⋮ ← Start head unit server.</string>
     <string name="help_ask_q">الهاتف يسألني أي تطبيق أفتح</string>
-    <string name="help_ask_a">اختر Saga Auto ثم «دائمًا». لن يسألك مرة أخرى.</string>
+    <string name="help_ask_a">اختر My Saga ثم «دائمًا». لن يسألك مرة أخرى.</string>
     <string name="help_setup_again">إعادة الإعداد</string>
     <string name="made_by">مبني على AA Bridge من تطوير Ali Morgan</string>
     <string name="about_credit">وAA Bridge مبني على CarAALink من تطوير JObersi10</string>
@@ -86,7 +86,7 @@
     <string name="fgs_stop">إيقاف</string>
     <string name="fgs_connected_wireless">متصل لاسلكيًا بـ %1$s</string>
     <string name="fgs_reconnecting_wireless">جارٍ إعادة الاتصال بـ %1$s…</string>
-    <string name="wireless_open_to_reconnect">افتح Saga Auto لإعادة الاتصال بـ %1$s</string>
+    <string name="wireless_open_to_reconnect">افتح My Saga لإعادة الاتصال بـ %1$s</string>
     <string name="ring_ready">جاهز</string>
     <string name="ring_searching">جارٍ البحث</string>
     <string name="ring_connecting">جارٍ الاتصال</string>

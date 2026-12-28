@@ -27,6 +27,8 @@ class CarStatusPresentation(
     display: Display,
     private val screen: CarScreen,
     private val onOpenAa: () -> Unit,
+    private val meterShown: Boolean = false,
+    private val onMeterSwitched: (Boolean) -> Unit = {},
     /** Which payment the support page shows; Developer tools overrides it to capture both. */
     private val egypt: Boolean = dev.caraalink.support.SupportAsk.inEgypt(context),
 ) : Presentation(context, display) {
@@ -68,10 +70,11 @@ class CarStatusPresentation(
             CarScreen.CLOSED -> column.addView(openButton(), spaced())
             CarScreen.SUPPORT -> Unit
         }
-        setContentView(FrameLayout(context).apply {
+        val page = FrameLayout(context).apply {
             setBackgroundColor(BACKGROUND)
             addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        })
+        }
+        setContentView(dev.caraalink.meter.MeterLayer(context, page, meterShown, onMeterSwitched))
     }
 
     private fun text(res: Int, size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {

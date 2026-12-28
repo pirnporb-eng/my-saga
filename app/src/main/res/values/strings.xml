@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Saga Auto</string>
+    <string name="app_name" translatable="false">My Saga</string>
 
     <string name="car_waiting_title">Start Android Auto on your phone</string>
     <string name="car_waiting_body">Open Android Auto, tap ⋮, then Start head unit server.</string>
     <string name="car_starting">Starting Android Auto…</string>
     <string name="car_not_responding_title">Android Auto isn\'t responding</string>
-    <string name="car_not_responding_body">On your phone, open Saga Auto and tap Open Android Auto.</string>
+    <string name="car_not_responding_body">On your phone, open My Saga and tap Open Android Auto.</string>
     <string name="car_closed_title">Android Auto is closed</string>
     <string name="car_open_aa">Open Android Auto</string>
     <string name="menu_start_server" translatable="false">Start head unit server</string>
@@ -31,7 +31,7 @@
     <string name="home_choose_car">Choose another car</string>
     <string name="home_found_nearby">Found %1$s nearby</string>
     <string name="home_wifi_off_title">Turn on Wi-Fi</string>
-    <string name="home_wifi_off_body">Saga Auto needs Wi-Fi on to reach your car. You don\'t have to join a network.</string>
+    <string name="home_wifi_off_body">My Saga needs Wi-Fi on to reach your car. You don\'t have to join a network.</string>
     <string name="home_wifi_settings">Wi-Fi settings</string>
     <string name="home_disconnect">Disconnect</string>
     <string name="home_send_logs">Send logs</string>
@@ -60,14 +60,14 @@
     <string name="setup_server_title">Start Android Auto\'s server</string>
     <string name="setup_server_body">Tap ⋮, then Start head unit server.</string>
     <string name="setup_car_title">Connect to your car</string>
-    <string name="setup_car_body">Plug the phone into the car\'s USB port, then choose Saga Auto and Always. You can also try without a cable.</string>
+    <string name="setup_car_body">Plug the phone into the car\'s USB port, then choose My Saga and Always. You can also try without a cable.</string>
     <string name="nearby_title">Nearby cars</string>
     <string name="nearby_looking">Looking for your car…</string>
     <string name="nearby_tap">Tap to connect</string>
     <string name="nearby_your_car">Your car</string>
     <string name="nearby_hint">Not listed? Make sure the car screen is on and showing the phone-link page.</string>
     <string name="nearby_permission_title">Allow Nearby devices</string>
-    <string name="nearby_permission_body">Saga Auto needs Nearby devices to find your car.</string>
+    <string name="nearby_permission_body">My Saga needs Nearby devices to find your car.</string>
     <string name="settings_wireless_car">Wireless car</string>
     <string name="settings_forget">Forget</string>
     <string name="settings_updates">Check for updates</string>
@@ -78,7 +78,7 @@
     <string name="help_tap_q">Android Auto needs a tap</string>
     <string name="help_tap_a">Android Auto\'s server stops when your phone restarts. Tap the notification, then ⋮ → Start head unit server.</string>
     <string name="help_ask_q">My phone asks which app to open</string>
-    <string name="help_ask_a">Choose Saga Auto, then Always. It won\'t ask again.</string>
+    <string name="help_ask_a">Choose My Saga, then Always. It won\'t ask again.</string>
     <string name="help_setup_again">Run setup again</string>
     <string name="made_by">Based on AA Bridge by Ali Morgan</string>
     <string name="about_credit">AA Bridge is based on CarAALink by JObersi10</string>
@@ -91,7 +91,7 @@
     <string name="fgs_stop">Stop</string>
     <string name="fgs_connected_wireless">Connected wirelessly to %1$s</string>
     <string name="fgs_reconnecting_wireless">Reconnecting to %1$s…</string>
-    <string name="wireless_open_to_reconnect">Open Saga Auto to reconnect to %1$s</string>
+    <string name="wireless_open_to_reconnect">Open My Saga to reconnect to %1$s</string>
     <string name="ring_ready">Ready</string>
     <string name="ring_searching">Searching</string>
     <string name="ring_connecting">Connecting</string>
@@ -233,4 +233,28 @@
     <string name="adv_usb_accessory">Force accessory</string>
     <string name="adv_usb_host">Force host</string>
     <string name="adv_reconnecting">Reconnecting Android Auto with the new setting…</string>
+    <!-- The meter -->
+    <string name="meter_title">Car meter</string>
+    <string name="meter_row_body">Speed, engine, coolant, battery and fuel</string>
+    <string name="meter_coolant">Coolant</string>
+    <string name="meter_battery">Battery</string>
+    <string name="meter_fuel">Fuel</string>
+    <string name="meter_load">Engine load</string>
+    <string name="meter_button_meter">Meter</string>
+    <string name="meter_button_aa">Android Auto</string>
+    <string name="meter_status_demo">DEMO, NOT REAL NUMBERS</string>
+    <string name="meter_status_connecting">Connecting to the OBD adapter…</string>
+    <string name="meter_status_no_adapter">Choose your OBD adapter on the phone</string>
+    <string name="meter_status_adapter_not_found">Can\'t reach the OBD adapter, trying again</string>
+    <string name="meter_status_car_silent">The car isn\'t answering. Is the ignition on?</string>
+    <string name="meter_demo">Demo numbers</string>
+    <string name="meter_demo_on">On: the meter shows made-up driving</string>
+    <string name="meter_demo_off">Off: the meter reads your OBD adapter</string>
+    <string name="meter_adapter">OBD adapter</string>
+    <string name="meter_adapter_choose">Pair it in the phone\'s Bluetooth settings, then choose it here</string>
+    <string name="meter_adapter_none">No paired devices. Pair the OBD adapter in the phone\'s Bluetooth settings first.</string>
+    <string name="meter_first">Show the meter first</string>
+    <string name="meter_first_on">On: the car screen opens on the meter</string>
+    <string name="meter_first_off">Off: the car screen opens on Android Auto</string>
+    <string name="about_saga_auto">Based on Saga Auto by Moataz Galal Eldin</string>
 </resources>

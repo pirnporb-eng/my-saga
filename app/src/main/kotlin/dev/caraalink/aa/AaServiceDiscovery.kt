@@ -80,6 +80,7 @@ object AaServiceDiscovery {
 
     /** `DriverPosition` */
     const val DRIVER_POSITION_LEFT = 0
+    const val DRIVER_POSITION_RIGHT = 1
 
     /** `SensorType` (sensorsource/message/SensorType.proto) */
     const val SENSOR_LOCATION = 1
@@ -226,6 +227,7 @@ object AaServiceDiscovery {
             autoMargin(resolution, dev.caraalink.link.CarScreenInfo.width, dev.caraalink.link.CarScreenInfo.height)
         } else 0 to 0
         return Config(
+            driverPosition = DRIVER_POSITION_RIGHT, // Malaysian cars are right-hand drive.
             resolution = resolution, frameRate = frameRate, density = density,
             touchWidth = (resolution.width - widthMargin).coerceAtLeast(1),
             touchHeight = (resolution.height - heightMargin).coerceAtLeast(1),

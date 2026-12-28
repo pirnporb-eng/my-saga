@@ -20,11 +20,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "app.sagaauto"
+        applicationId = "app.mysaga"
         minSdk = 29
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.2.2"
+        versionCode = 1
+        versionName = "0.1.0"
         buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 

@@ -27,10 +27,11 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.NearbyCarsScreen
 import dev.caraalink.ui.SettingsScreen
+import dev.caraalink.ui.MeterScreen
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.theme.SagaTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED }
+enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED, METER }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
                     Screen.HOME -> HomeScreen(
                         onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenNearby = { openNearby(Screen.HOME) },
+                        onOpenMeter = { screen = Screen.METER },
                     )
                     Screen.SETTINGS -> SettingsScreen(
                         onBack = back,
@@ -78,6 +80,7 @@ class MainActivity : ComponentActivity() {
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
                         onAdvanced = { screen = Screen.ADVANCED },
                     )
+                    Screen.METER -> MeterScreen(onBack = back)
                     Screen.ADVANCED -> AdvancedScreen(onBack = back)
                     Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                     Screen.ABOUT -> AboutScreen(onBack = back)
@@ -91,11 +94,11 @@ class MainActivity : ComponentActivity() {
      * Debug-build-only headless entry point for the AA TLS receiver, so it can
      * be driven over adb rather than by tapping Developer Tools:
      *
-     *   adb shell am start -n app.sagaauto/dev.caraalink.MainActivity --es aa_tls start \
+     *   adb shell am start -n app.mysaga/dev.caraalink.MainActivity --es aa_tls start \
      *       [--es aa_mode dial|listen] [--es aa_role server|client|auto] \
      *       [--ei aa_port 5277] [--es aa_host 127.0.0.1]
      *
-     *   adb shell am start -n app.sagaauto/dev.caraalink.MainActivity --es aa_tls stop
+     *   adb shell am start -n app.mysaga/dev.caraalink.MainActivity --es aa_tls stop
      *
      * Refuses to do anything outside a debuggable build, so a release APK
      * can't be poked into opening a listener from the shell.

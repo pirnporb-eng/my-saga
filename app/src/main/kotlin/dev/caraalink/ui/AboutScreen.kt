@@ -11,6 +11,7 @@ import dev.caraalink.BuildConfig
 import dev.caraalink.R
 
 private const val BASE_URL = "https://github.com/alimorgaan/AA-Bridge"
+private const val SAGA_AUTO_URL = "https://github.com/moatazgalaleldin/Saga-auto"
 private const val CREDIT_URL = "https://github.com/JObersi10/CarAALink"
 private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
@@ -24,6 +25,7 @@ fun AboutScreen(onBack: () -> Unit) {
             GroupRow(shape, painterResource(R.drawable.ic_car), stringResource(R.string.app_name), "${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_SHA})")
         })
         Group(
+            { shape -> GroupRow(shape, info, stringResource(R.string.about_saga_auto), onClick = { open(SAGA_AUTO_URL) }) },
             { shape -> GroupRow(shape, info, stringResource(R.string.made_by), onClick = { open(BASE_URL) }) },
             { shape -> GroupRow(shape, info, stringResource(R.string.about_credit), onClick = { open(CREDIT_URL) }) },
             { shape -> GroupRow(shape, info, stringResource(R.string.about_license), onClick = { open(LICENSE_URL) }) },
