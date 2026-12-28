@@ -1,6 +1,8 @@
 package dev.caraalink.home
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
@@ -8,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import app.mysaga.looks.Dock
 import app.mysaga.looks.DockButton
@@ -15,15 +18,19 @@ import app.mysaga.looks.Fonts
 import app.mysaga.looks.Pager
 import app.mysaga.looks.R
 import app.mysaga.looks.Spring
+import app.mysaga.looks.Theme
 import app.mysaga.looks.dp
+import app.mysaga.looks.repaint
+import dev.caraalink.drive.DrivePage
 
 /**
- * The home screen on the car's display: a dock and two pages. It lies on top of Android Auto,
+ * The home screen on the car's display: a dock and three pages. It lies on top of Android Auto,
  * which keeps running below, so going back to it is instant.
  */
-class CarHome(context: Context, private val openAuto: () -> Unit) : FrameLayout(context), Choreographer.FrameCallback {
+class CarHome(context: Context, private val openAuto: () -> Unit, openMusic: () -> Unit) : FrameLayout(context), Choreographer.FrameCallback {
     private val pager = Pager(context)
     private val home: CarHomePage
+    private val drive: DrivePage
     private val settings: CarSettingsPage
     private val status: PhoneStatus
 
@@ -37,20 +44,23 @@ class CarHome(context: Context, private val openAuto: () -> Unit) : FrameLayout(
 
     init {
         Fonts.load(context)
-        home = CarHomePage(context, PhoneMusic(context), openAuto)
+        home = CarHomePage(context, PhoneMusic(context), openAuto, openMusic) { pager.goTo(DRIVE) }
+        drive = DrivePage(context)
         settings = CarSettingsPage(context)
         status = PhoneStatus(context)
         pager.addPage(home)
+        pager.addPage(drive)
         pager.addPage(settings)
         val dock = Dock(context, listOf(
             DockButton("Home", R.drawable.tile_home, HOME) { pager.goTo(HOME) },
+            DockButton("Speedometer", R.drawable.tile_speed, DRIVE) { pager.goTo(DRIVE) },
             DockButton("Android Auto", R.drawable.tile_auto, null) { openAuto() },
             DockButton("Settings", R.drawable.tile_settings, SETTINGS) { pager.goTo(SETTINGS) },
         ))
         pager.onMove = dock::moveTo
 
         layoutDirection = View.LAYOUT_DIRECTION_LTR
-        setBackgroundResource(R.drawable.wallpaper)
+        setBackgroundResource(Theme.current.wallpaper)
         isClickable = true // touches must not fall through to Android Auto
         val gap = context.dp(24)
         addView(LinearLayout(context).apply {
@@ -67,10 +77,23 @@ class CarHome(context: Context, private val openAuto: () -> Unit) : FrameLayout(
     private val everySecond = object : Runnable {
         override fun run() {
             home.refresh()
-            settings.refresh()
+            drive.refresh()
             status.refresh()
             clock.postDelayed(this, 1_000)
         }
+    }
+
+    /** Shows [Theme.current]. The old look, kept as a picture on top, fades away. */
+    fun changeTheme() {
+        val old = if (isOpen && width > 0) Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) else null
+        old?.let { draw(Canvas(it)) }
+        setBackgroundResource(Theme.current.wallpaper)
+        settings.themeChanged()
+        repaint()
+        if (old == null) return
+        val before = ImageView(context).apply { setImageBitmap(old) }
+        addView(before, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        before.animate().alpha(0f).setDuration(450).withEndAction { removeView(before) }.start()
     }
 
     fun showAuto(state: String) = home.showAuto(state)
@@ -144,6 +167,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit) : FrameLayout(
 
     private companion object {
         const val HOME = 0
-        const val SETTINGS = 1
+        const val DRIVE = 1
+        const val SETTINGS = 2
     }
 }

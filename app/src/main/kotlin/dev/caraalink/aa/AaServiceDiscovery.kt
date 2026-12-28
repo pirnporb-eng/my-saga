@@ -100,6 +100,9 @@ object AaServiceDiscovery {
     const val CHANNEL_WIFI_PROJECTION = 18
     const val CHANNEL_INPUT_SOURCE = 8
 
+    /** A car's "media" button: Android Auto goes to the music app used last. Number from Open Headunit's KeyCode.kt (AGPL-3.0, fact only). */
+    const val KEY_MEDIA = 65537
+
     data class Config(
         val resolution: AaResolution = AaResolution.R1920X1080,
         val frameRate: Int = FPS_30,
@@ -303,6 +306,7 @@ object AaServiceDiscovery {
             .build()
 
         val inputSource = AaProtobuf.Writer()
+            .int(1, KEY_MEDIA)                       // keycodes_supported (repeated)
             .message(2, touchscreen)                 // touchscreen (repeated)
             .build()
 

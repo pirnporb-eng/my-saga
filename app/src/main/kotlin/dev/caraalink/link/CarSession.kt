@@ -37,7 +37,7 @@ class CarSession(
     private var encoder: CarVideoEncoder? = null
     private var pxc: PxcChannel? = null
     private val features = CarFeatures(context)
-    private val display = CarDisplay(context, onOpenAa = { openAndroidAuto() })
+    private val display = CarDisplay(context, onOpenAa = { openAndroidAuto() }, onOpenMusic = { openMusic(tries = 60) })
 
     /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
     private fun closeAa() {
@@ -209,6 +209,16 @@ class CarSession(
             probe.start()
             openingAa = false
         }, "AA-server-check").start()
+    }
+
+    /** Android Auto may still be starting, so this waits up to half a minute until it shows a picture. */
+    private fun openMusic(tries: Int) {
+        val probe = dev.caraalink.aa.AaSessionProbe.active
+        when {
+            released -> Unit
+            probe?.hasReceivedVideo == true && probe.isConnectionActive -> probe.pressKey(dev.caraalink.aa.AaServiceDiscovery.KEY_MEDIA)
+            tries > 0 -> main.postDelayed({ openMusic(tries - 1) }, 500)
+        }
     }
 
     private fun showingNotResponding() =

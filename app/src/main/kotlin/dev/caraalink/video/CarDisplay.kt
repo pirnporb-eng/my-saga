@@ -21,6 +21,7 @@ import android.view.WindowManager
 class CarDisplay(
     private val context: Context,
     private val onOpenAa: () -> Unit,
+    private val onOpenMusic: () -> Unit = {},
 ) {
     enum class Mode { STATUS, AA }
 
@@ -97,7 +98,8 @@ class CarDisplay(
             window.showPage(aaView(window.context, video))
         } else {
             mode = Mode.STATUS
-            window.showPage(CarStatusView(window.context, screen, onOpenAa))
+            val now = screen
+            window.showMessage { CarStatusView(window.context, now, onOpenAa) }
         }
         window.home?.showAuto(autoState(mode, screen))
         // Android Auto was closed, so there is nothing to see below the home screen.
@@ -113,7 +115,7 @@ class CarDisplay(
     private fun openWindow(): CarWindow? {
         val display = carDisplay?.display ?: return null
         return try {
-            CarWindow(context, display, ::openAuto).also {
+            CarWindow(context, display, ::openAuto, ::openMusic).also {
                 it.show()
                 window = it
                 if (homeWasOpen ?: !AppSettings.openAutoFirst(context)) it.home?.open(animate = false)
@@ -128,6 +130,12 @@ class CarDisplay(
     private fun openAuto() {
         if (mode == Mode.STATUS && screen == CarScreen.CLOSED) onOpenAa()
         window?.home?.close()
+    }
+
+    /** The same, and Android Auto goes on to the music app that was used last. */
+    private fun openMusic() {
+        openAuto()
+        onOpenMusic()
     }
 
     /** The car's own Home and Back buttons. False when there is no home screen to show. */

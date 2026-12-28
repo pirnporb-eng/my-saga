@@ -1,8 +1,6 @@
 package app.mysaga.looks
 
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
@@ -30,11 +28,12 @@ private class Glass(private val view: View, private val radius: Float) : Drawabl
     private var pane: Bitmap? = null
     private var paneX = 0f
     private var paneY = 0f
+    private var paneTheme: Theme? = null
 
     override fun draw(canvas: Canvas) {
         if (bounds.isEmpty) return
         val (x, y) = placeOnScreen()
-        val ready = pane?.takeIf { it.width == bounds.width() && it.height == bounds.height() && x == paneX && y == paneY }
+        val ready = pane?.takeIf { it.width == bounds.width() && it.height == bounds.height() && x == paneX && y == paneY && paneTheme == Theme.current }
         canvas.drawBitmap(ready ?: paint(x, y), 0f, 0f, null)
     }
 
@@ -68,6 +67,7 @@ private class Glass(private val view: View, private val radius: Float) : Drawabl
         pane = picture
         paneX = x
         paneY = y
+        paneTheme = Theme.current
         return picture
     }
 
@@ -89,11 +89,4 @@ private class Glass(private val view: View, private val radius: Float) : Drawabl
 
     @Deprecated("Android still asks for it")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
-}
-
-private object BlurredWallpaper {
-    private var picture: Bitmap? = null
-
-    fun get(context: Context) = picture
-        ?: BitmapFactory.decodeResource(context.resources, R.drawable.wallpaper_soft).also { picture = it }
 }

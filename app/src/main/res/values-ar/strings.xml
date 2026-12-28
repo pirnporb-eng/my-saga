@@ -121,6 +121,14 @@
     <string name="battery_charging">يشحن</string>
     <string name="battery_not_charging">لا يشحن</string>
     <string name="battery_not_charging_car">لا يشحن. قد يكون منفذ USB في السيارة ضعيفًا</string>
+    <string name="trips_title">عداد السرعة</string>
+    <string name="trips_body">اكتب ما تعرضه سيارتك الآن. يواصل My Saga العد منه عبر GPS أثناء الاتصال.</string>
+    <string name="trips_odometer">عداد المسافة</string>
+    <string name="trips_not_set">غير محدد</string>
+    <string name="trips_ask">كيلومترات</string>
+    <string name="trips_save">حفظ</string>
+    <string name="themes_title">سمات شاشة السيارة</string>
+    <string name="themes_body">للشاشة الرئيسية في السيارة. تتغيّر فورًا.</string>
     <string name="songs_title">أسماء الأغاني على شاشة السيارة</string>
     <string name="songs_off">متوقف. اضغط للتفعيل لتظهر الأغنية وتطبيقها على شاشة السيارة.</string>
     <string name="songs_on">مفعّل</string>

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0] - 2026-12-28
+
+### Added
+- Six themes for the car's home screen: Aurora, Midnight, Ocean, Forest, Sunset and Racing. Choose one on the car or in the app's Settings
+- Speedometer page with a dial, this drive, Trip A and B with reset, and an odometer. Type in your own starting numbers in the app's Settings
+- Tap the music box to open Android Auto at your current music app
+
 ## [0.4.1] - 2026-12-28
 
 ### Added

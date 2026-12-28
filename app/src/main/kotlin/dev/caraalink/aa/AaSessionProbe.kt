@@ -287,6 +287,24 @@ class AaSessionProbe(
         sendTouch(listOf(Triple(x, y, pointerId)), 0, action)
     }
 
+    /**
+     * Presses and lets go of one of the car's buttons: `InputReport{timestamp=1, key_event=4 {keys=1
+     * {keycode=1, down=2, metastate=3, longpress=4}}}`. The button has to be in keycodes_supported.
+     */
+    fun pressKey(keycode: Int) {
+        val channel = activeChannel ?: return
+        runCatching {
+            touchExecutor.execute {
+                for (down in listOf(true, false)) {
+                    runCatching {
+                        channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_INPUT_SOURCE, AaFraming.MSG_INPUT_REPORT, keyReport(keycode, down, System.nanoTime() / 1000))
+                    }.onFailure { logger.log("key $keycode not sent: $it") }
+                }
+                logger.log("key $keycode pressed")
+            }
+        } // Rejected once stop() ran.
+    }
+
     /** Makes a live phone send something, so the watchdog can tell a still screen from a dead session. */
     fun ping() {
         val channel = activeChannel ?: return

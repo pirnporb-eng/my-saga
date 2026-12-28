@@ -2,6 +2,8 @@ package dev.caraalink.settings
 
 import dev.caraalink.wireless.RememberedCar
 import android.content.Context
+import android.content.SharedPreferences
+import app.mysaga.looks.Theme
 import androidx.preference.PreferenceManager
 
 /**
@@ -67,6 +69,19 @@ object AppSettings {
     /** Off by default: the car starts on the home screen, with Android Auto getting ready behind it. */
     fun openAutoFirst(context: Context): Boolean = prefs(context).getBoolean("open_auto_first", false)
     fun setOpenAutoFirst(context: Context, value: Boolean) = prefs(context).edit().putBoolean("open_auto_first", value).apply()
+
+    fun carTheme(context: Context): Theme = Theme.named(prefs(context).getString(CAR_THEME, null))
+    fun setCarTheme(context: Context, theme: Theme) = prefs(context).edit().putString(CAR_THEME, theme.name).apply()
+
+    /** Calls [changed] when a theme is chosen, on the car or on the phone. Keep the result: it is what [stopWatching] needs. */
+    fun watchCarTheme(context: Context, changed: () -> Unit) =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == CAR_THEME) changed() }
+            .also(prefs(context)::registerOnSharedPreferenceChangeListener)
+
+    fun stopWatching(context: Context, watcher: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs(context).unregisterOnSharedPreferenceChangeListener(watcher)
+
+    private const val CAR_THEME = "car_theme"
 
     /** The car screen's size and frame rate from its last connection, shown in Advanced settings. */
     fun lastCarScreen(context: Context): Triple<Int, Int, Int>? {

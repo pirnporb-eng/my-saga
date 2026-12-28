@@ -10,9 +10,10 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import dev.caraalink.drive.TripMeter
 import kotlin.math.roundToInt
 
-/** Reads the speed from the phone's GPS for the home screen, whether or not Android Auto is running. */
+/** Reads the phone's GPS for the speedometer and the trips, whether or not Android Auto is running. */
 class GpsSpeed(private val context: Context) {
     private val locations = context.getSystemService(LocationManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -22,6 +23,7 @@ class GpsSpeed(private val context: Context) {
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             if (location.hasSpeed()) update(location.speed)
+            TripMeter.heard(context, location)
         }
         override fun onProviderEnabled(provider: String) {}
         override fun onProviderDisabled(provider: String) {}
@@ -45,7 +47,10 @@ class GpsSpeed(private val context: Context) {
     fun stop() {
         main.removeCallbacks(listen)
         main.post {
-            if (listening) locations.removeUpdates(listener)
+            if (listening) {
+                locations.removeUpdates(listener)
+                TripMeter.stop(context)
+            }
             listening = false
         }
     }

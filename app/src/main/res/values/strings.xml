@@ -141,6 +141,14 @@
     <string name="battery_charging">Charging</string>
     <string name="battery_not_charging">Not charging</string>
     <string name="battery_not_charging_car">Not charging. The car\'s USB port may be too weak</string>
+    <string name="trips_title">Speedometer</string>
+    <string name="trips_body">Type in what your car shows now. My Saga counts on from there by GPS while it is connected.</string>
+    <string name="trips_odometer">Odometer</string>
+    <string name="trips_not_set">Not set</string>
+    <string name="trips_ask">Kilometres</string>
+    <string name="trips_save">Save</string>
+    <string name="themes_title">Car themes</string>
+    <string name="themes_body">For the home screen on the car. It changes right away.</string>
     <string name="songs_title">Song names on the car</string>
     <string name="songs_off">Off. Tap to turn on, so the car shows the song and its player.</string>
     <string name="songs_on">On</string>

@@ -18,9 +18,9 @@ import dev.caraalink.BuildConfig
 import dev.caraalink.link.CarScreenInfo
 import dev.caraalink.settings.AppSettings
 
-/** The second page: what opens first, and a few facts about the connection. */
+/** The second page: the theme, what opens first, and a few facts about the connection. */
 class CarSettingsPage(context: Context) : LinearLayout(context) {
-    private val battery = context.label("", 21, Colors.MUTED)
+    private val themes = ThemePicker(context) { AppSettings.setCarTheme(context, it) }
 
     init {
         orientation = VERTICAL
@@ -29,22 +29,20 @@ class CarSettingsPage(context: Context) : LinearLayout(context) {
         addView(context.label("Settings", 34, Colors.TEXT, Fonts.title), LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
             setMargins(context.dp(8), 0, 0, context.dp(20))
         })
+        addView(panel(themes).apply { setPadding(context.dp(14), context.dp(16), context.dp(14), context.dp(16)) })
         val straight = Switch(context, AppSettings.openAutoFirst(context))
         addView(panel(row("Open Android Auto first", straight) {
             straight.flip()
             AppSettings.setOpenAutoFirst(context, straight.on)
         }))
         addView(panel(
-            row("Phone battery", battery),
-            line(),
             row("Car screen", context.label("${CarScreenInfo.width} x ${CarScreenInfo.height}", 21, Colors.MUTED)),
             line(),
             row("My Saga", context.label(BuildConfig.VERSION_NAME, 21, Colors.MUTED)),
         ))
-        refresh()
     }
 
-    fun refresh() = battery.change(PhoneBattery.now(context)?.toString().orEmpty())
+    fun themeChanged() = themes.refresh()
 
     private fun panel(vararg rows: View) = context.column().apply {
         frost(30)
@@ -55,7 +53,7 @@ class CarSettingsPage(context: Context) : LinearLayout(context) {
 
     private fun row(name: String, end: View, press: (() -> Unit)? = null) = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        layoutParams = LayoutParams(MATCH_PARENT, context.dp(84))
+        layoutParams = LayoutParams(MATCH_PARENT, context.dp(72))
         addView(context.label(name, 24, Colors.TEXT, Fonts.title), LayoutParams(0, WRAP_CONTENT, 1f))
         addView(end)
         if (press != null) {

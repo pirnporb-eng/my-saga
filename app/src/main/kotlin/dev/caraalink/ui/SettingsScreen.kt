@@ -82,6 +82,8 @@ fun SettingsScreen(updater: dev.caraalink.update.Updater, onBack: () -> Unit, on
                 GroupRow(shape, painterResource(R.drawable.ic_tune), stringResource(R.string.settings_advanced), stringResource(R.string.settings_advanced_sub), onClick = onAdvanced)
             },
         )
+        CarThemePicker()
+        TripNumbers()
         UpdateGroup(updater)
     }
 }

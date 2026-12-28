@@ -26,7 +26,13 @@ import java.util.Date
 import java.util.Locale
 
 /** The first page: the date and time, and three glass widgets for Android Auto, music and the drive. */
-class CarHomePage(context: Context, private val music: PhoneMusic, openAuto: () -> Unit) : LinearLayout(context) {
+class CarHomePage(
+    context: Context,
+    private val music: PhoneMusic,
+    openAuto: () -> Unit,
+    openMusic: () -> Unit,
+    openDrive: () -> Unit,
+) : LinearLayout(context) {
     private val clock = ClockView(context)
     private val date = context.label("", 25, Colors.TEXT, Fonts.title)
     private val autoState = context.label("", 18, Colors.MUTED)
@@ -66,12 +72,14 @@ class CarHomePage(context: Context, private val music: PhoneMusic, openAuto: () 
             addView(control("Play or pause", playIcon, 62, music::playOrPause))
             addView(control("Next song", context.picture(R.drawable.ic_next), 44, music::next))
         }, LayoutParams(MATCH_PARENT, context.dp(92)))
+        onPress(openMusic)
     }
     private val driveWidget = widget().apply {
         addView(speed)
         addView(space())
         addView(context.label("km/h", 28, Colors.TEXT, Fonts.title))
         addView(speedNote, below(8))
+        onPress(openDrive)
     }
 
     init {
