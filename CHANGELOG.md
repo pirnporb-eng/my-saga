@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.0] - 2026-12-29
+
+### Added
+- The current of the phone's battery beside the percentage on the car: green when it charges, orange when it loses power
+- Where I parked: pull out the cable, and My Saga saves the spot. Walk back with Google Maps, add a note like the floor, or share it
+
 ## [0.7.1] - 2026-12-29
 
 ### Changed

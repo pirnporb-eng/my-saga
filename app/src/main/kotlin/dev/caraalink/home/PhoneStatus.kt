@@ -13,11 +13,14 @@ import app.mysaga.looks.Colors
 import app.mysaga.looks.Fonts
 import app.mysaga.looks.dp
 
-/** Signal bars, battery percentage and battery, in the corner like on a phone. */
+/** Signal bars, the current of the battery, its percentage and the battery, in the corner like on a phone. */
 @SuppressLint("ViewConstructor")
 class PhoneStatus(context: Context) : View(context) {
     private var bars = 0
     private var battery: PhoneBattery? = null
+    private var flow: Int? = null
+    private val steady = SteadyFlow()
+    private var seconds = 0
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -31,14 +34,19 @@ class PhoneStatus(context: Context) : View(context) {
         typeface = Fonts.title
     }
 
+    private val flowPaint = Paint(words).apply { textSize = size(18) }
+
     /** Draws only when something changed. */
     fun refresh() {
         val newBars = signalBars()
         val newBattery = PhoneBattery.now(context)
-        if (newBars == bars && newBattery == battery) return
+        val average = steady.add(BatteryFlow.now(context))
+        val newFlow = if (seconds++ % 3 == 0) average else flow // a calm number is easier to read
+        if (newBars == bars && newBattery == battery && newFlow == flow) return
         bars = newBars
         battery = newBattery
-        contentDescription = "Signal $bars of $MOST_BARS, battery ${battery ?: "unknown"}"
+        flow = newFlow
+        contentDescription = "Signal $bars of $MOST_BARS, battery ${battery ?: "unknown"} $flowWords"
         requestLayout() // the percentage may have become wider
         invalidate()
     }
@@ -51,20 +59,32 @@ class PhoneStatus(context: Context) : View(context) {
         return runCatching { used.signalStrength?.level }.getOrNull()?.coerceIn(0, MOST_BARS) ?: 0
     }
 
+    private val flowWords get() = flow?.let(BatteryFlow::words).orEmpty()
+    private val flowWide get() = if (flow == null) 0f else flowPaint.measureText(flowWords) + size(GAP)
     private val percent get() = battery?.let { "${it.percent}%" }.orEmpty()
 
+    private val fullWidth get() = size(BARS_WIDE + GAP + GAP + BATTERY_WIDE + 6) + words.measureText(percent) + flowWide
+
+    /** Long numbers make everything a little smaller, so it never lies over the map. */
+    private val fit get() = (size(MOST_WIDE) / fullWidth).coerceAtMost(1f)
+
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-        val wide = size(BARS_WIDE + GAP + GAP + BATTERY_WIDE + 6) + words.measureText(percent)
-        setMeasuredDimension(wide.toInt() + 1, size(TALL).toInt())
+        setMeasuredDimension((fullWidth * fit).toInt() + 1, size(TALL).toInt())
     }
 
     override fun onDraw(canvas: Canvas) {
+        canvas.scale(fit, fit, 0f, size(TALL / 2))
         for (i in 0 until MOST_BARS) {
             fill.color = if (i < bars) Colors.TEXT else FAINT
             val left = size(i * 7)
             canvas.drawRoundRect(left, size(TALL - 3 - 7 - i * 4), left + size(5), size(TALL - 3), size(1), size(1), fill)
         }
         var x = size(BARS_WIDE + GAP)
+        flow?.let {
+            flowPaint.color = if (it < 0) ORANGE else GREEN_WORDS
+            canvas.drawText(flowWords, x, size(TALL / 2) - (flowPaint.ascent() + flowPaint.descent()) / 2, flowPaint)
+            x += flowWide
+        }
         canvas.drawText(percent, x, size(TALL / 2) - (words.ascent() + words.descent()) / 2, words)
         x += words.measureText(percent) + size(GAP)
         drawBattery(canvas, x)
@@ -80,14 +100,17 @@ class PhoneStatus(context: Context) : View(context) {
         fill.color = FAINT
         canvas.drawRoundRect(right + size(2), size(TALL / 2 - 3), right + size(5), size(TALL / 2 + 3), size(2), size(2), fill)
 
+        // The phone says "charging" for any cable. The current tells whether it is true.
+        val gaining = flow?.let { it > 0 } ?: now.charging
         fill.color = when {
-            now.charging -> GREEN
+            gaining -> GREEN
             now.percent <= 20 -> RED
+            now.charging -> ORANGE
             else -> Colors.TEXT
         }
         val room = right - x - size(8)
         canvas.drawRoundRect(x + size(4), top + size(4), x + size(4) + room * now.percent / 100f, bottom - size(4), size(3), size(3), fill)
-        if (now.charging) drawBolt(canvas, (x + right) / 2)
+        if (gaining) drawBolt(canvas, (x + right) / 2)
     }
 
     private fun drawBolt(canvas: Canvas, middle: Float) {
@@ -109,11 +132,14 @@ class PhoneStatus(context: Context) : View(context) {
     private companion object {
         const val MOST_BARS = 4
         const val TALL = 26
+        const val MOST_WIDE = 208 // the column beside the map
         const val BARS_WIDE = 26
         const val BATTERY_WIDE = 42
         const val GAP = 10
         val FAINT = Color.parseColor("#66FFFFFF")
         val GREEN = Color.parseColor("#34C759")
+        val GREEN_WORDS = Color.parseColor("#6BE38A")
+        val ORANGE = Color.parseColor("#FFB454")
         val RED = Color.parseColor("#FF453A")
     }
 }

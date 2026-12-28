@@ -23,6 +23,7 @@ class GpsSpeed(private val context: Context) {
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             if (location.hasSpeed()) update(location.speed)
+            if (location.hasAccuracy() && location.accuracy <= GOOD_METRES) lastPlace = location
             TripMeter.heard(context, location)
         }
         override fun onProviderEnabled(provider: String) {}
@@ -68,6 +69,11 @@ class GpsSpeed(private val context: Context) {
     companion object {
         private const val RETRY_MS = 3_000L
         private const val FRESH_MS = 5_000L
+        private const val GOOD_METRES = 60f
+
+        /** The last good place, kept after the drive to find the car again. */
+        var lastPlace: Location? = null
+            private set
 
         @Volatile private var last: Pair<Float, Long>? = null
 

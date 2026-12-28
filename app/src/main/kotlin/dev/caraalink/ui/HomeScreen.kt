@@ -54,6 +54,8 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.home.BatteryFlow
+import dev.caraalink.home.SteadyFlow
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import kotlinx.coroutines.Dispatchers
@@ -175,6 +177,7 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Spacer(Modifier.height(8.dp))
+                if (!carConnected) ParkedCard()
                 StatusPanel(tone, icon, title, body)
                 if (state == HomeState.NEEDS_TAP) MenuHint(stringResource(R.string.menu_start_server))
                 if (state == HomeState.NOT_RESPONDING) MenuHint(stringResource(R.string.menu_stop_server), stringResource(R.string.menu_start_server))
@@ -210,6 +213,7 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
                     },
                     { shape -> BatteryRow(shape, onCable = carConnected && cable) },
                 )
+                Group({ shape -> ParkedRow(shape) })
                 Spacer(Modifier.height(8.dp))
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
@@ -288,6 +292,24 @@ private fun rememberBattery(): Battery? {
     return battery
 }
 
+/** The current of the battery, a new number every second. */
+@Composable
+private fun rememberFlow(): Int? {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var flow by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val steady = SteadyFlow()
+            while (true) {
+                flow = steady.add(BatteryFlow.now(context))
+                delay(1_000)
+            }
+        }
+    }
+    return flow
+}
+
 @Composable
 private fun BatteryRow(shape: androidx.compose.ui.graphics.Shape, onCable: Boolean) {
     val battery = rememberBattery()
@@ -299,7 +321,7 @@ private fun BatteryRow(shape: androidx.compose.ui.graphics.Shape, onCable: Boole
                 else -> R.string.battery_not_charging
             },
         )
-        stringResource(R.string.battery_state, it.percent, state)
+        stringResource(R.string.battery_state, it.percent, state) + (rememberFlow()?.let { flow -> ", " + BatteryFlow.words(flow) } ?: "")
     }
     GroupRow(shape, painterResource(R.drawable.ic_battery), stringResource(R.string.row_battery), supporting)
 }

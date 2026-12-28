@@ -34,6 +34,8 @@
          one-click head-unit-server start. -->
     <queries>
         <package android:name="com.google.android.projection.gearhead" />
+        <!-- Walking back to the parked car. -->
+        <package android:name="com.google.android.apps.maps" />
         <!-- The logo of whichever music app is playing. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -89,6 +91,8 @@
             android:name=".service.UsbLinkForegroundService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone|location" />
+
+        <receiver android:name=".parked.ParkedNoteReceiver" android:exported="false" />
 
         <!-- Song names on the car's home screen. Only the system can connect to it. -->
         <service

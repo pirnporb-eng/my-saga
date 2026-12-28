@@ -234,4 +234,17 @@
     <string name="adv_usb_accessory">فرض وضع الملحق</string>
     <string name="adv_usb_host">فرض وضع المضيف</string>
     <string name="adv_reconnecting">جارٍ إعادة توصيل Android Auto بالإعداد الجديد…</string>
+    <string name="parked_title">أين ركنت سيارتي</string>
+    <string name="parked_notice">تم ركن السيارة</string>
+    <string name="parked_today">اليوم، %1$s</string>
+    <string name="parked_saved">تم الحفظ %1$s</string>
+    <string name="parked_weak">بالقرب من هنا. كانت إشارة GPS ضعيفة في النهاية</string>
+    <string name="parked_walk">المشي إلى السيارة</string>
+    <string name="parked_note">إضافة ملاحظة</string>
+    <string name="parked_note_hint">الطابق أو العمود، مثل B2، C14</string>
+    <string name="parked_share">سيارتي هنا: %1$s</string>
+    <string name="parked_share_button">مشاركة المكان</string>
+    <string name="parked_switch">حفظ مكان ركن السيارة</string>
+    <string name="parked_switch_body">عند فصل الكابل. صورة الخريطة واسم الشارع من الإنترنت</string>
+    <string name="about_map">صورة الخريطة من مساهمي OpenStreetMap</string>
 </resources>

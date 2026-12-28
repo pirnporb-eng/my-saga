@@ -12,6 +12,7 @@ import dev.caraalink.R
 
 private const val BASE_URL = "https://github.com/alimorgaan/AA-Bridge"
 private const val SAGA_AUTO_URL = "https://github.com/moatazgalaleldin/Saga-auto"
+private const val MAP_URL = "https://www.openstreetmap.org/copyright"
 private const val WEATHER_URL = "https://open-meteo.com"
 private const val CREDIT_URL = "https://github.com/JObersi10/CarAALink"
 private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -30,6 +31,7 @@ fun AboutScreen(onBack: () -> Unit) {
             { shape -> GroupRow(shape, info, stringResource(R.string.made_by), onClick = { open(BASE_URL) }) },
             { shape -> GroupRow(shape, info, stringResource(R.string.about_credit), onClick = { open(CREDIT_URL) }) },
             { shape -> GroupRow(shape, info, stringResource(R.string.about_weather), onClick = { open(WEATHER_URL) }) },
+            { shape -> GroupRow(shape, info, stringResource(R.string.about_map), onClick = { open(MAP_URL) }) },
             { shape -> GroupRow(shape, info, stringResource(R.string.about_license), onClick = { open(LICENSE_URL) }) },
         )
     }

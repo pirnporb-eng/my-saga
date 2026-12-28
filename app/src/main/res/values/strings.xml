@@ -272,4 +272,17 @@
     <string name="update_gone">This update isn\'t on GitHub any more.</string>
     <string name="update_not_real">This file isn\'t a real My Saga update, so it wasn\'t installed.</string>
     <string name="update_install_failed">Android couldn\'t install the update. Try again.</string>
+    <string name="parked_title">Where I parked</string>
+    <string name="parked_notice">Car parked</string>
+    <string name="parked_today">Today, %1$s</string>
+    <string name="parked_saved">Saved at %1$s</string>
+    <string name="parked_weak">Near here. The GPS signal was weak at the end</string>
+    <string name="parked_walk">Walk to car</string>
+    <string name="parked_note">Add a note</string>
+    <string name="parked_note_hint">Floor or pillar, like B2, C14</string>
+    <string name="parked_share">My car is here: %1$s</string>
+    <string name="parked_share_button">Share the spot</string>
+    <string name="parked_switch">Save my parking spot</string>
+    <string name="parked_switch_body">When you pull out the cable. The map picture and the street name come from the internet</string>
+    <string name="about_map">Map picture by OpenStreetMap contributors</string>
 </resources>

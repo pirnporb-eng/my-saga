@@ -25,6 +25,7 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.R
+import dev.caraalink.parked.Parked
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
@@ -99,6 +100,7 @@ class UsbLinkForegroundService : Service() {
             handler.post { onWirelessStreaming() }
         }
         if (it.phase == ConnectionPhase.STREAMING) {
+            if (!hadCar) Parked.driveStarted(applicationContext)
             hadCar = true
             handler.post { transportReconnectAttempts = 0 }
             AppSettings.setCarConnectedOnce(this)
@@ -294,7 +296,10 @@ class UsbLinkForegroundService : Service() {
         sniffer?.stop()
         adbProbe?.stop()
         releaseWakeLock()
-        if (hadCar) dev.caraalink.aa.AndroidAutoServer.remindToStop(applicationContext)
+        if (hadCar) {
+            dev.caraalink.aa.AndroidAutoServer.remindToStop(applicationContext)
+            Parked.driveEnded(applicationContext)
+        }
         super.onDestroy()
     }
 
