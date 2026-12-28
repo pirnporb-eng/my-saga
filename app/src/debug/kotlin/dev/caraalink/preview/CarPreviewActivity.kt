@@ -17,18 +17,20 @@ import dev.caraalink.video.CarScreen
 /**
  * Debug builds only: shows on the phone what the car would show, through the same [CarDisplay], and passes
  * touches on. There is no car or Android Auto here, so a plain picture stands in for Android Auto.
- * Open it with: adb shell am start -n app.mysaga/dev.caraalink.preview.CarPreviewActivity --es screen AA
+ * Open it with: adb shell am start -n app.mysaga/dev.caraalink.preview.CarPreviewActivity --es screen AA --ei width 1024 --ei height 600
  */
 class CarPreviewActivity : Activity() {
     private lateinit var car: CarDisplay
+    private val carWidth by lazy { intent.getIntExtra("width", 1024) }
+    private val carHeight by lazy { intent.getIntExtra("height", 600) }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CarScreenInfo.update(WIDTH, HEIGHT, 0)
+        CarScreenInfo.update(carWidth, carHeight, 0)
         car = CarDisplay(this, onOpenAa = ::showAuto)
         val view = SurfaceView(this)
-        view.holder.setFixedSize(WIDTH, HEIGHT)
+        view.holder.setFixedSize(carWidth, carHeight)
         view.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) = Unit
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -39,7 +41,7 @@ class CarPreviewActivity : Activity() {
         })
         view.setOnTouchListener { v, event ->
             if (event.actionMasked in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)) {
-                car.touch(event.actionMasked, event.x * WIDTH / v.width, event.y * HEIGHT / v.height)
+                car.touch(event.actionMasked, event.x * carWidth / v.width, event.y * carHeight / v.height)
             }
             true
         }
@@ -69,10 +71,5 @@ class CarPreviewActivity : Activity() {
     override fun onDestroy() {
         car.release()
         super.onDestroy()
-    }
-
-    private companion object {
-        const val WIDTH = 1024
-        const val HEIGHT = 600
     }
 }
