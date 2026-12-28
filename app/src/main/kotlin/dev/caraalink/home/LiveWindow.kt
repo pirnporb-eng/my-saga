@@ -21,7 +21,7 @@ import app.mysaga.looks.picture
 import app.mysaga.looks.rounded
 import dev.caraalink.video.AaCarView
 
-/** All of Android Auto as a small live picture. Its shape differs from the window's, so a dark, blurred copy fills the rest. A tap opens the real one. */
+/** All of Android Auto as a live picture. A tap opens the real one. */
 class LiveWindow(context: Context, open: () -> Unit) : FrameLayout(context) {
     private var auto: AaCarView? = null
     private val state = context.label("", 19, Colors.MUTED)
@@ -31,16 +31,12 @@ class LiveWindow(context: Context, open: () -> Unit) : FrameLayout(context) {
         addView(context.label("Android Auto", 30, Colors.TEXT, Fonts.title), below(22))
         addView(state, below(9))
     }
-    private val button = LinearLayout(context).apply {
-        gravity = Gravity.CENTER
-        background = context.rounded(BLUE, 24)
-        setPadding(context.dp(18), context.dp(10), context.dp(18), context.dp(10))
-        addView(context.picture(R.drawable.ic_expand), LinearLayout.LayoutParams(context.dp(20), context.dp(20)))
-        addView(context.label("Android Auto", 20, Colors.TEXT, Fonts.title), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = context.dp(10) })
+    private val button = FrameLayout(context).apply {
+        background = context.rounded(BLUE, 23)
+        addView(context.picture(R.drawable.ic_expand), LayoutParams(context.dp(21), context.dp(21), Gravity.CENTER))
     }
 
     private val radius = context.dp(34).toFloat()
-    private val behind = BlurredPicture()
     private val shape = Path()
     private val area = RectF()
     private val inside = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#141A24") }
@@ -54,9 +50,9 @@ class LiveWindow(context: Context, open: () -> Unit) : FrameLayout(context) {
         setWillNotDraw(false)
         contentDescription = "Android Auto"
         addView(waiting, LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
-        addView(button, LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply {
-            leftMargin = context.dp(18)
-            bottomMargin = context.dp(18)
+        addView(button, LayoutParams(context.dp(46), context.dp(46), Gravity.TOP or Gravity.END).apply {
+            topMargin = context.dp(14)
+            rightMargin = context.dp(14)
         })
         onPress(open)
         showLive()
@@ -97,7 +93,6 @@ class LiveWindow(context: Context, open: () -> Unit) : FrameLayout(context) {
             canvas.save()
             canvas.clipPath(shape)
             val size = minOf(width / live.width.toFloat(), height / live.height.toFloat())
-            behind.draw(canvas, live, width, height)
             canvas.translate((width - live.width * size) / 2, (height - live.height * size) / 2)
             canvas.scale(size, size)
             live.drawPicture(canvas)

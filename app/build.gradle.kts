@@ -23,8 +23,8 @@ android {
         applicationId = "app.mysaga"
         minSdk = 29
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.7.1"
         buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 

@@ -39,12 +39,8 @@ class CarHomeTest {
     }
 
     @Test
-    fun `blurring keeps one colour as it is and mixes different ones`() {
-        val same = IntArray(48 * 27) { 0xFF102030.toInt() }
-        BlurredPicture.blur(same, 48, 27)
-        assertEquals(setOf(0xFF102030.toInt()), same.toSet())
-        val dot = IntArray(25) { if (it == 12) 0xFFFFFFFF.toInt() else 0xFF000000.toInt() }
-        BlurredPicture.blur(dot, 5, 5)
-        assertEquals(0xFF0A0A0A.toInt(), dot[12])
+    fun `the map keeps the shape of the car screen and fits the room`() {
+        assertEquals(610, MapLayout.mapWidth(roomWide = 610, roomHigh = 424, screenWidth = 1024, screenHeight = 600))
+        assertEquals(1130, MapLayout.mapWidth(roomWide = 1400, roomHigh = 424, screenWidth = 1920, screenHeight = 720))
     }
 }

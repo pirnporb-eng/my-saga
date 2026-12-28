@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1] - 2026-12-29
+
+### Changed
+- "Map" home screen: a bigger map in the same shape as the car's screen, with the music bar below it, and the clock, the weather and the speed on the right
+
 ## [0.7.0] - 2026-12-29
 
 ### Added

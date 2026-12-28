@@ -41,7 +41,7 @@ class CarHomePage(
     openRadio: () -> Unit,
 ) : FrameLayout(context) {
     private val cards = look == HomeLook.CARDS
-    private val clock = ClockView(context, if (cards) 148 else 76)
+    private val clock = ClockView(context, if (cards) 148 else 84)
     private val date = context.label("", if (cards) 27 else 19, Colors.TEXT, Fonts.title)
 
     private val songName = context.label("Music", 20, Colors.TEXT, Fonts.title).lines(2)
@@ -52,12 +52,12 @@ class CarHomePage(
     private val playIcon = context.picture(R.drawable.ic_play)
     private var showsPause = false
 
-    private val speed = context.label("", if (cards) 100 else 80, Colors.TEXT, Fonts.clock)
+    private val speed = context.label("", if (cards) 100 else 108, Colors.TEXT, Fonts.clock)
     private val speedNote = context.label("", 17, Colors.MUTED)
 
     private val sky = context.picture(R.drawable.weather_cloud)
-    private val degrees = context.label("", if (cards) 54 else 25, Colors.TEXT, Fonts.title)
-    private val skyName = context.label("", 21, Colors.TEXT, Fonts.title)
+    private val degrees = context.label("", if (cards) 54 else 22, Colors.TEXT, Fonts.title)
+    private val skyName = context.label("", if (cards) 21 else 17, Colors.TEXT, Fonts.title)
     private val rain = context.label("", 17, Colors.MUTED)
     private var shownWeather: Weather? = null
 
@@ -65,8 +65,9 @@ class CarHomePage(
     private val autoState = context.label("", 18, Colors.MUTED)
 
     private val weather = if (cards) weatherCard() else smallWeather()
-    private val musicCard = musicCard { if (music.isRadio) openRadio() else openMusic() }
-    private val driveCard = if (cards) tallDriveCard(openDrive) else driveCard(openDrive)
+    private val openPlayer = { if (music.isRadio) openRadio() else openMusic() }
+    private val musicCard = if (cards) musicCard(openPlayer) else musicBar(openPlayer)
+    private val driveCard = driveCard(openDrive)
     private val autoCard = autoCard(openAuto)
     private val time = context.column()
 
@@ -80,28 +81,20 @@ class CarHomePage(
 
     private fun arrangeMap() {
         val gap = context.dp(24)
-        setPadding(gap, context.dp(72), gap, gap) // the signal and the battery are above it
+        setPadding(gap, gap, gap, gap)
         time.apply {
             setPadding(context.dp(6), 0, 0, 0)
-            addView(LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(clock)
-                addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-                addView(weather)
-            })
-            addView(date, below(6))
+            addView(clock)
+            addView(date, below(4))
+            addView(weather, below(10))
         }
         val side = context.column().apply {
             clipChildren = false
+            setPadding(0, context.dp(42), 0, 0) // the signal and the battery are above it
             addView(time, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(musicCard, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1.4f).apply { topMargin = context.dp(18) })
             addView(driveCard, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = context.dp(16) })
         }
-        addView(LinearLayout(context).apply {
-            clipChildren = false
-            addView(live, LinearLayout.LayoutParams(0, MATCH_PARENT, 1.75f))
-            addView(side, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { leftMargin = context.dp(16) })
-        }, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        addView(MapLayout(context, live, musicCard, side), LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
     private fun arrangeCards() {
@@ -139,38 +132,38 @@ class CarHomePage(
     }
 
     private fun musicCard(open: () -> Unit) = card().apply {
-        val logo = context.dp(if (cards) 76 else 64)
-        addView(LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(playerLogo, LinearLayout.LayoutParams(logo, logo))
-            addView(context.column().apply {
-                addView(songName)
-                addView(songArtist, below(5))
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { leftMargin = context.dp(14) })
-        })
+        addView(songAndLogo(76))
         addView(space())
-        if (cards) addView(songHint, below(0).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        addView(LinearLayout(context).apply {
-            addView(control("Previous song", context.picture(R.drawable.ic_previous), 38, music::previous))
-            addView(control("Play or pause", playIcon, 54, music::playOrPause))
-            addView(control("Next song", context.picture(R.drawable.ic_next), 38, music::next))
-        }, LinearLayout.LayoutParams(MATCH_PARENT, context.dp(76)))
+        addView(songHint, below(0).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        addView(musicButtons(), LinearLayout.LayoutParams(MATCH_PARENT, context.dp(76)))
         onPress(open)
     }
 
-    private fun driveCard(open: () -> Unit) = LinearLayout(context).apply {
+    private fun musicBar(open: () -> Unit) = LinearLayout(context).apply {
         frost(34)
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(context.dp(20), 0, context.dp(20), 0)
-        addView(speed, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(context.column().apply {
-            addView(context.label("km/h", 22, Colors.TEXT, Fonts.title), below(0))
-            addView(speedNote, below(5))
-        })
+        setPadding(context.dp(22), 0, context.dp(10), 0)
+        addView(songAndLogo(80), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(musicButtons(), LinearLayout.LayoutParams(context.dp(258), MATCH_PARENT).apply { leftMargin = context.dp(10) })
         onPress(open)
     }
 
-    private fun tallDriveCard(open: () -> Unit) = card().apply {
+    private fun songAndLogo(size: Int) = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(playerLogo, LinearLayout.LayoutParams(context.dp(size), context.dp(size)))
+        addView(context.column().apply {
+            addView(songName)
+            addView(songArtist, below(5))
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { leftMargin = context.dp(14) })
+    }
+
+    private fun musicButtons() = LinearLayout(context).apply {
+        addView(control("Previous song", context.picture(R.drawable.ic_previous), 38, music::previous))
+        addView(control("Play or pause", playIcon, 54, music::playOrPause))
+        addView(control("Next song", context.picture(R.drawable.ic_next), 38, music::next))
+    }
+
+    private fun driveCard(open: () -> Unit) = card().apply {
         addView(speed)
         addView(space())
         addView(context.label("km/h", 25, Colors.TEXT, Fonts.title))
@@ -181,8 +174,9 @@ class CarHomePage(
 
     private fun smallWeather() = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        addView(sky, LinearLayout.LayoutParams(context.dp(32), context.dp(32)))
-        addView(degrees, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = context.dp(7) })
+        addView(sky, LinearLayout.LayoutParams(context.dp(30), context.dp(30)))
+        addView(degrees, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = context.dp(8) })
+        addView(skyName.lines(1), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = context.dp(9) })
     }
 
     private fun weatherCard() = context.column().apply {
