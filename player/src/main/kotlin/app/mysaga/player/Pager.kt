@@ -51,6 +51,11 @@ class Pager(context: Context) : ViewGroup(context), Choreographer.FrameCallback 
         addView(page)
     }
 
+    /** Makes the pictures of the pages out of sight, while there is time. Call it after their content changed. */
+    fun prepare() {
+        post { for (i in 0 until childCount) getChildAt(i).buildLayer() }
+    }
+
     fun goTo(page: Int) {
         if (dragging) return
         settle(page.coerceIn(0, lastPage), if (settling) spring.speed else 0f)

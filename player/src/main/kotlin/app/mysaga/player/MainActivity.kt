@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Log
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 
@@ -50,7 +51,10 @@ class MainActivity : Activity() {
             DockButton("Settings", R.drawable.tile_settings, SETTINGS) { goTo(SETTINGS) },
         ))
         pager.onMove = dock::moveTo
-        pager.onMeasured = settings::showSmoothness
+        pager.onMeasured = { result ->
+            Log.i("MySaga", "Swipe: $result")
+            settings.showSmoothness(result)
+        }
 
         val gap = dp(24)
         setContentView(LinearLayout(this).apply {
@@ -111,6 +115,7 @@ class MainActivity : Activity() {
                     shown = names
                     appsPage.show(found)
                     home.showApps(found)
+                    screen.postDelayed(pager::prepare, 900) // after the opening movement
                 }
             }
         }.start()
