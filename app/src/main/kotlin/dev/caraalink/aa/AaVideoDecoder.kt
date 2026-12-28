@@ -9,6 +9,7 @@ import android.os.HandlerThread
 import android.os.Process
 import android.util.Log
 import android.view.Surface
+import dev.caraalink.video.NewestFrameGate
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -21,7 +22,12 @@ import java.util.concurrent.TimeUnit
  * SPS/PPS + IDR NALs (AA's first frame) initializes the decoder without
  * needing CSD buffers, same as any Annex-B keyframe.
  */
-class AaVideoDecoder(private val width: Int, private val height: Int) {
+class AaVideoDecoder(
+    private val width: Int,
+    private val height: Int,
+    /** True while the car still has an earlier frame to take; see [NewestFrameGate]. */
+    private val carIsBusy: () -> Boolean = { false },
+) {
 
     private var codec: MediaCodec? = null
     private var thread: HandlerThread? = null
@@ -40,6 +46,21 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         }
         val inputs = LinkedBlockingQueue<Int>()
         val t = HandlerThread("AaVideoDecoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
+        val handler = Handler(t.looper)
+        val gate = NewestFrameGate(
+            carIsBusy,
+            show = { index -> runCatching { c.releaseOutputBuffer(index, true) } },
+            skip = { index ->
+                dev.caraalink.diagnostics.PerfStats.aaFramesSkipped++
+                runCatching { c.releaseOutputBuffer(index, false) }
+            },
+            nowMs = android.os.SystemClock::uptimeMillis,
+        )
+        val retry = object : Runnable {
+            override fun run() {
+                if (gate.retry()) handler.postDelayed(this, GATE_RETRY_MS)
+            }
+        }
         // Async mode shows each frame as soon as it's decoded, instead of when the next frame is fed in.
         c.setCallback(object : MediaCodec.Callback() {
             override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
@@ -47,7 +68,8 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
             }
 
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
-                runCatching { codec.releaseOutputBuffer(index, true) }
+                handler.removeCallbacks(retry)
+                if (gate.onFrame(index)) handler.postDelayed(retry, GATE_RETRY_MS)
             }
 
             override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
@@ -55,7 +77,7 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
             }
 
             override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {}
-        }, Handler(t.looper))
+        }, handler)
         c.configure(format, surface, null, 0)
         c.start()
         codec = c
@@ -94,5 +116,6 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
 
     private companion object {
         const val TAG = "AaVideoDecoder"
+        const val GATE_RETRY_MS = 4L
     }
 }

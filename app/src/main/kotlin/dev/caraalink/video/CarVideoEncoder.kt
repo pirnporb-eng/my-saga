@@ -39,9 +39,7 @@ class CarVideoEncoder(
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 3)
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L)
             setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
-            // 1920-wide frames exceed Level 3.1. QDLink 1.9.8 switches to 4.0 there too.
-            val level = if (maxOf(width, height) >= 1920) MediaCodecInfo.CodecProfileLevel.AVCLevel4 else MediaCodecInfo.CodecProfileLevel.AVCLevel31
-            setInteger(MediaFormat.KEY_LEVEL, level)
+            setInteger(MediaFormat.KEY_LEVEL, levelFor(width, height, fps))
             setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
             // No KEY_PRIORITY / KEY_OPERATING_RATE / QTI low-latency: 1.2.0 added them and two users' encoders
             // then never output a frame, so the car hung on initializing. 1.1.1 ran without them.
@@ -104,5 +102,23 @@ class CarVideoEncoder(
         runCatching { codec.release() }
         runCatching { inputSurface.release() }
         thread.quitSafely()
+    }
+
+    companion object {
+        /**
+         * The lowest H.264 level that allows this size at this speed. Each level caps the number of
+         * 16x16 blocks per second: 3.1 allows 108,000, 3.2 allows 216,000, 4 allows 245,760 (H.264 table A-1).
+         */
+        internal fun levelFor(width: Int, height: Int, fps: Int): Int {
+            val blocks = ((width + 15) / 16) * ((height + 15) / 16)
+            val perSecond = blocks * fps
+            return when {
+                // 1920-wide frames use 4.0 even when 3.x would fit. QDLink 1.9.8 does the same.
+                perSecond > 245_760 -> MediaCodecInfo.CodecProfileLevel.AVCLevel42
+                maxOf(width, height) >= 1920 || perSecond > 216_000 -> MediaCodecInfo.CodecProfileLevel.AVCLevel4
+                perSecond > 108_000 -> MediaCodecInfo.CodecProfileLevel.AVCLevel32
+                else -> MediaCodecInfo.CodecProfileLevel.AVCLevel31
+            }
+        }
     }
 }

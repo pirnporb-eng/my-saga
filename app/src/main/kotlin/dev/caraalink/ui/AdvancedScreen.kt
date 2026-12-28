@@ -64,10 +64,11 @@ fun AdvancedScreen(onBack: () -> Unit) {
         CarScreenCard()
 
         SectionHeader(stringResource(R.string.adv_smoothness), stringResource(R.string.adv_smoothness_body))
-        val fps = stringPref("video_frame_rate", "30")
+        val fps = stringPref("video_frame_rate", "auto")
         OptionList(
-            selected = if (fps.value == "60") "60" else "30",
+            selected = fps.value,
             options = listOf(
+                Option("auto", stringResource(R.string.adv_fps_auto), stringResource(R.string.adv_fps_auto_body)),
                 Option("30", stringResource(R.string.adv_fps30), stringResource(R.string.adv_fps30_body)),
                 Option("60", stringResource(R.string.adv_fps60), stringResource(R.string.adv_fps60_body)),
             ),

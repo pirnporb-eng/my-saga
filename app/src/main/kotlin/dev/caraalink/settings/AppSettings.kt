@@ -103,7 +103,14 @@ object AppSettings {
         }
 
     fun frameRate(context: Context): Int =
-        prefs(context).getString("video_frame_rate", "30")?.toIntOrNull() ?: 30
+        frameRateFor(prefs(context).getString("video_frame_rate", "auto"), dev.caraalink.link.CarScreenInfo.wantFps)
+
+    /** Automatic is 60 unless the car itself asks for less; a car that can't keep up skips frames instead of lagging. */
+    internal fun frameRateFor(setting: String?, carWantFps: Int): Int = when (setting) {
+        "30" -> 30
+        "60" -> 60
+        else -> if (carWantFps in 1..59) 30 else 60
+    }
 
     fun videoBitrateKbps(context: Context): Int =
         prefs(context).getString("video_bitrate_kbps", "6000")?.toIntOrNull() ?: 6000
@@ -179,12 +186,12 @@ object AppSettings {
     fun videoDownscale720p(context: Context): Boolean =
         prefs(context).getBoolean("video_downscale_720p", true)
 
-    /** Moves every install once onto 720p at 30 fps, which tested much faster than 1080p at 60. */
+    /** Moves every install once onto 720p with automatic smoothness. */
     fun applyFastVideoDefaults(context: Context) {
         val p = prefs(context)
-        if (p.getBoolean("fast_video_defaults", false)) return
-        p.edit().putBoolean("video_downscale_720p", true).putString("video_frame_rate", "30")
-            .putBoolean("fast_video_defaults", true).apply()
+        if (p.getBoolean("smooth_video_defaults", false)) return
+        p.edit().putBoolean("video_downscale_720p", true).putString("video_frame_rate", "auto")
+            .putBoolean("smooth_video_defaults", true).apply()
     }
 
     /**

@@ -139,8 +139,10 @@
     <string name="adv_car_known_fps">%1$d × %2$d بكسل، تعرض حتى %3$d إطار في الثانية</string>
     <string name="adv_smoothness">السلاسة</string>
     <string name="adv_smoothness_body">عدد مرات إعادة رسم Android Auto للشاشة. لا تعرض شاشة السيارة إطارات أكثر مما تدعمه.</string>
+    <string name="adv_fps_auto">تلقائي</string>
+    <string name="adv_fps_auto_body">موصى به. حتى 60 إطارًا، مع أحدث صورة تستطيع شاشة السيارة عرضها</string>
     <string name="adv_fps30">30 إطار · ثابت</string>
-    <string name="adv_fps30_body">موصى به. الأسهل على شاشة السيارة ويحافظ على برودة الهاتف</string>
+    <string name="adv_fps30_body">الأسهل على شاشة السيارة ويحافظ على برودة الهاتف</string>
     <string name="adv_fps60">60 إطار · أكثر سلاسة</string>
     <string name="adv_fps60_body">تمرير وخرائط أكثر سلاسة إذا كانت الشاشة تواكب. ارجع إلى 30 إذا تقطّعت الصورة أو سخن الهاتف</string>
     <string name="adv_size">حجم الصورة</string>

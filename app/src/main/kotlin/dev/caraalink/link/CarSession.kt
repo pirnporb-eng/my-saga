@@ -14,7 +14,7 @@ import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
 import dev.caraalink.video.CarVideoEncoder
 import org.json.JSONObject
-import java.util.ArrayDeque
+import java.util.concurrent.ConcurrentLinkedDeque
 
 /**
  * One connection to the head unit: ADB transport, PXC control, mirror
@@ -52,8 +52,15 @@ class CarSession(
     @Volatile private var dataStream: MirrorStream? = null
     private var codecConfig: ByteArray? = null
     private var configSent = false
-    private val pullQueue = ArrayDeque<ByteArray>()
+    private val pullQueue = ConcurrentLinkedDeque<ByteArray>()
     private var framesSent = 0L
+
+    /** True while a frame is still waiting to go to the car, so a new one would only make the picture later. */
+    private fun carIsBusy(): Boolean {
+        val stream = dataStream ?: return false
+        return pullQueue.isNotEmpty() || stream.backlogAgeMs() > BUSY_BACKLOG_MS
+    }
+
     private var framesEncoded = 0L
     private var frameRequests = 0L
     private var pendingRequests = 0
@@ -381,7 +388,7 @@ class CarSession(
             heightMargin = config.heightMargin,
             onSurface = { surface ->
                 if (surface != null) {
-                    val dec = dev.caraalink.aa.AaVideoDecoder(config.resolution.width, config.resolution.height)
+                    val dec = dev.caraalink.aa.AaVideoDecoder(config.resolution.width, config.resolution.height, ::carIsBusy)
                     dec.start(surface)
                     aaDecoder = dec
                     myProbe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal) }
@@ -407,10 +414,10 @@ class CarSession(
     override fun onCaptureConfig(config: CaptureConfig) {
         val previous = this.config
         this.config = config
-        CarScreenInfo.update(config.width, config.height)
-        val fps = if (config.wantFps > 0) config.wantFps else 30
+        CarScreenInfo.update(config.width, config.height, config.wantFps)
+        val fps = if (config.wantFps > 0) config.wantFps else dev.caraalink.settings.AppSettings.frameRate(context)
         if (config.width > 0 && config.height > 0) {
-            dev.caraalink.settings.AppSettings.setLastCarScreen(context, config.width, config.height, fps)
+            dev.caraalink.settings.AppSettings.setLastCarScreen(context, config.width, config.height, config.wantFps)
         }
         // The car's own request, as CarbitLink sends it; the setting only covers a car that asks for none.
         val bitRate = if (config.bitRate > 0) config.bitRate else dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000
@@ -592,7 +599,9 @@ class CarSession(
     companion object {
         private const val TAG = "CarSession"
         private const val APPSTATUS_BACKGROUND = 0x20030
-        private const val MAX_PULL_QUEUE = 2
+        /** carIsBusy() keeps this near empty; the room is for frames already inside the encoder, as overflowing freezes the picture. */
+        private const val MAX_PULL_QUEUE = 4
+        private const val BUSY_BACKLOG_MS = 10L
         private const val ENCODER_STALL_MS = 200L
         /** A frame queued longer than this means the car fell behind: skip ahead to a fresh keyframe. */
         private const val MAX_PUSH_LAG_MS = 150L

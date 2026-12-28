@@ -16,7 +16,12 @@ object CarScreenInfo {
     @Volatile var height: Int = 0
         private set
 
-    fun update(width: Int, height: Int) {
+    /** Frames per second the car asks for; 0 when it just takes each frame as it's ready. */
+    @Volatile var wantFps: Int = 0
+        private set
+
+    fun update(width: Int, height: Int, wantFps: Int) {
+        this.wantFps = wantFps
         if (width > 0 && height > 0) {
             isPortrait = height > width
             this.width = width

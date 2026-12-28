@@ -159,8 +159,10 @@
     <string name="adv_car_known_fps">%1$d × %2$d pixels, shows up to %3$d frames per second</string>
     <string name="adv_smoothness">Smoothness</string>
     <string name="adv_smoothness_body">How often Android Auto redraws the screen. The car screen can\'t show more frames than it supports.</string>
+    <string name="adv_fps_auto">Automatic</string>
+    <string name="adv_fps_auto_body">Recommended. Up to 60 fps, and always the newest picture the car screen can take</string>
     <string name="adv_fps30">30 fps · Steady</string>
-    <string name="adv_fps30_body">Recommended. Easiest for the car screen and keeps the phone cooler</string>
+    <string name="adv_fps30_body">Easiest for the car screen and keeps the phone cooler</string>
     <string name="adv_fps60">60 fps · Smoother</string>
     <string name="adv_fps60_body">Smoother scrolling and maps if your car screen keeps up. Switch back if it stutters or the phone gets hot</string>
     <string name="adv_size">Picture size</string>

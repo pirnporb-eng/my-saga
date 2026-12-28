@@ -90,7 +90,7 @@ class AaCarPresentation(
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> 1
                 MotionEvent.ACTION_MOVE -> {
                     val now = android.os.SystemClock.uptimeMillis()
-                    if (now - lastMoveAt < 30) return@setOnTouchListener true
+                    if (now - lastMoveAt < MIN_MOVE_GAP_MS) return@setOnTouchListener true
                     lastMoveAt = now
                     2
                 }
@@ -168,6 +168,11 @@ class AaCarPresentation(
         root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
         setContentView(root)
+    }
+
+    private companion object {
+        /** Finger movements go out up to about 120 times a second. It was 33, which made scrolling look jumpy. */
+        const val MIN_MOVE_GAP_MS = 8
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(
