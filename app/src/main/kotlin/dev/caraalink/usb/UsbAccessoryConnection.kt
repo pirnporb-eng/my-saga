@@ -7,6 +7,15 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+
+/** The two directions of the cable to the car. A test can put something else in its place. */
+interface CarWire : AutoCloseable {
+    val input: InputStream
+    val output: OutputStream
+    override fun close()
+}
 
 /**
  * Thin wrapper over [UsbManager.openAccessory] — opens the fd and exposes it
@@ -17,9 +26,9 @@ import java.io.FileOutputStream
 class UsbAccessoryConnection private constructor(
     private val pfd: ParcelFileDescriptor,
     val accessory: UsbAccessory,
-    val input: FileInputStream,
-    val output: FileOutputStream,
-) : AutoCloseable {
+    override val input: FileInputStream,
+    override val output: FileOutputStream,
+) : CarWire {
 
     // Streams built from a FileDescriptor don't own it, so closing them alone
     // leaves the accessory open until GC -- which kept Android from showing

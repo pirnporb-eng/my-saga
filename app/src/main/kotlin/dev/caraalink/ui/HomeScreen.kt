@@ -101,6 +101,10 @@ fun startWireless(context: Context, address: String? = null, name: String? = nul
 }
 
 private fun retryWireless(context: Context, connection: ConnectionSnapshot) {
+    if (AppSettings.linkedCarPhone(context) != null) {
+        startCarPhoneLink(context)
+        return
+    }
     val car = carToRetry(connection, AppSettings.wirelessCar(context))
     startWireless(context, car?.address, car?.name)
 }
@@ -118,6 +122,7 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
     val state = homeState(serverRunning, carConnected, connection.wireless, connection.aaNotResponding)
     val searchName = carToRetry(connection, AppSettings.wirelessCar(context))?.name
     val cable = connection.link == CarLink.CABLE
+    val carPhone = remember { AppSettings.linkedCarPhone(context) }
 
     val car = painterResource(R.drawable.ic_car)
     val warning = rememberVectorPainter(Icons.Rounded.Warning)
@@ -139,7 +144,7 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
         HomeState.NEEDS_TAP -> stringResource(R.string.home_needs_tap_title)
         HomeState.NOT_RESPONDING -> stringResource(R.string.car_not_responding_title)
         HomeState.CONNECTED -> connection.carName ?: stringResource(R.string.home_connected_title)
-        HomeState.SEARCHING -> stringResource(R.string.nearby_looking)
+        HomeState.SEARCHING -> stringResource(if (carPhone != null) R.string.carphone_search_title else R.string.nearby_looking)
         HomeState.CONNECTING -> stringResource(R.string.home_connecting_title)
         HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
             stringResource(R.string.home_failed_title, searchName ?: "")
@@ -150,13 +155,13 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
     }
     val body = stringResource(
         when (state) {
-            HomeState.READY -> R.string.home_ready_body
+            HomeState.READY -> if (carPhone != null) R.string.carphone_ready_body else R.string.home_ready_body
             HomeState.NEEDS_TAP -> R.string.home_needs_tap_body
             HomeState.NOT_RESPONDING -> R.string.home_not_responding_body
             HomeState.CONNECTED -> if (cable) R.string.home_connected_body else R.string.home_connected_wireless_body
-            HomeState.SEARCHING -> R.string.home_searching_body
+            HomeState.SEARCHING -> if (carPhone != null) R.string.carphone_search_body else R.string.home_searching_body
             HomeState.CONNECTING -> R.string.home_connecting_body
-            HomeState.NOT_FOUND -> R.string.home_not_found_body
+            HomeState.NOT_FOUND -> if (carPhone != null) R.string.carphone_not_found_body else R.string.home_not_found_body
             HomeState.WIFI_OFF -> R.string.home_wifi_off_body
         },
     )
@@ -214,6 +219,16 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
                     },
                     { shape -> BatteryRow(shape, onCable = carConnected && cable) },
                 )
+                val health = connection.carPhoneHealth
+                if (health?.isHot == true) {
+                    StatusPanel(Tone.ALERT, warning, stringResource(R.string.carphone_hot_own_title), stringResource(R.string.carphone_hot_own_body, health.celsius))
+                }
+                carPhone?.let { phone ->
+                    Group({ shape ->
+                        GroupRow(shape, painterResource(R.drawable.ic_devices), stringResource(R.string.carphone_row),
+                            health?.let { stringResource(R.string.carphone_row_state, phone.name, it.battery, it.celsius) } ?: phone.name)
+                    })
+                }
                 Group({ shape -> ParkedRow(shape) })
                 Spacer(Modifier.height(8.dp))
             }
@@ -232,16 +247,18 @@ private fun cableOnly(connection: ConnectionSnapshot) = connection.link != CarLi
 private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpenNearby: () -> Unit) {
     val context = LocalContext.current
     when (state) {
-        HomeState.READY -> Unit // The cable needs no button: plugging in starts everything.
+        HomeState.READY -> if (AppSettings.linkedCarPhone(context) != null) { // The cable needs no button: plugging in starts everything.
+            MainButton(stringResource(R.string.carphone_connect), { startCarPhoneLink(context) })
+        }
         HomeState.SEARCHING, HomeState.CONNECTING -> {
             MainButton(stringResource(R.string.home_stop), { stopLink(context) }, tonal = true)
-            QuietButton(stringResource(R.string.home_use_another_car), onOpenNearby)
+            if (connection.carPhone == null) QuietButton(stringResource(R.string.home_use_another_car), onOpenNearby)
         }
         HomeState.CONNECTED -> if (!cableOnly(connection)) MainButton(stringResource(R.string.home_disconnect), { stopLink(context) }, tonal = true)
         HomeState.NEEDS_TAP, HomeState.NOT_RESPONDING -> MainButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {
             MainButton(stringResource(R.string.home_try_again), { retryWireless(context, connection) })
-            QuietButton(stringResource(R.string.home_choose_car), onOpenNearby)
+            if (AppSettings.linkedCarPhone(context) == null) QuietButton(stringResource(R.string.home_choose_car), onOpenNearby)
         }
         HomeState.WIFI_OFF -> {
             MainButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
@@ -314,7 +331,7 @@ private fun rememberFlow(): Int? {
 }
 
 @Composable
-private fun BatteryRow(shape: androidx.compose.ui.graphics.Shape, onCable: Boolean) {
+internal fun BatteryRow(shape: androidx.compose.ui.graphics.Shape, onCable: Boolean) {
     val battery = rememberBattery()
     val supporting = battery?.let {
         val state = stringResource(

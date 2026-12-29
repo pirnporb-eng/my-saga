@@ -40,6 +40,9 @@ data class ConnectionSnapshot(
     val target: RememberedCar? = null,
     /** Android Auto's server takes connections but never answers until it is stopped and started. */
     val aaNotResponding: Boolean = false,
+    /** The wireless link goes through the spare phone in the car. Its name, and how it is doing once it said so. */
+    val carPhone: String? = null,
+    val carPhoneHealth: dev.caraalink.carphone.CarPhoneHealth? = null,
     /** What to type in the car simulator, while My Saga waits for it. */
     val computerCode: String? = null,
 )

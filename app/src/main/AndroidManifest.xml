@@ -92,6 +92,12 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone|location" />
 
+        <!-- Only on the spare phone that stays plugged into the car. -->
+        <service
+            android:name=".carphone.CarPhoneService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
         <receiver android:name=".parked.ParkedNoteReceiver" android:exported="false" />
 
         <!-- Song names on the car's home screen. Only the system can connect to it. -->

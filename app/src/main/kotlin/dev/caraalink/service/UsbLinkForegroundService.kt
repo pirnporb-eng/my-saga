@@ -29,6 +29,8 @@ import dev.caraalink.parked.Parked
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.carphone.CarPhoneHealth
+import dev.caraalink.carphone.OwnPhoneLink
 import dev.caraalink.computer.ComputerKey
 import dev.caraalink.computer.ComputerLink
 import dev.caraalink.computer.Order
@@ -103,7 +105,7 @@ class UsbLinkForegroundService : Service() {
         if (it.phase == ConnectionPhase.STREAMING && it.link == CarLink.WIRELESS && it.wireless != WirelessPhase.IDLE) {
             handler.post { onWirelessStreaming() }
         }
-        if (it.phase == ConnectionPhase.STREAMING) {
+        if (it.phase == ConnectionPhase.STREAMING && !carPhoneTest) {
             if (!hadCar) Parked.driveStarted(applicationContext)
             hadCar = true
             handler.post { transportReconnectAttempts = 0 }
@@ -167,6 +169,7 @@ class UsbLinkForegroundService : Service() {
                 beginWireless(target, patient = intent.getBooleanExtra(EXTRA_PATIENT, false))
             }
             ACTION_START_COMPUTER -> beginComputer()
+            ACTION_START_CAR_PHONE -> beginCarPhone(patient = intent.getBooleanExtra(EXTRA_PATIENT, false))
             ACTION_APP_VISIBLE -> {
                 // Only upgrades a running link; a service started for nothing goes away again.
                 if (ConnectionStateHolder.snapshot.link != CarLink.NONE) startForegroundWithMic() else stopSelf()
@@ -190,6 +193,7 @@ class UsbLinkForegroundService : Service() {
         pendingAccessory = accessory
         // The cable wins: drop any wireless search or test before the cable session starts.
         closeWireless(disconnect = true)
+        closeCarPhone()
         closeComputer()
         detachStopRunnable?.let { handler.removeCallbacks(it) }
         detachStopRunnable = null
@@ -293,6 +297,7 @@ class UsbLinkForegroundService : Service() {
         locationAllowed = false
         val wasTest = PretendDrive.speed != null
         closeComputer()
+        closeCarPhone()
         closeWireless(disconnect = true)
         session?.stop()
         session = null
@@ -583,6 +588,12 @@ class UsbLinkForegroundService : Service() {
     }
 
     private fun onWirelessStreaming() {
+        if (carPhoneLink != null) {
+            cancelWirelessTimeout()
+            carPhoneStreamed = true
+            ConnectionStateHolder.update { it.copy(wireless = WirelessPhase.IDLE) }
+            return
+        }
         val target = wirelessTarget ?: return
         cancelWirelessTimeout()
         reconnectUntil = 0L
@@ -632,6 +643,97 @@ class UsbLinkForegroundService : Service() {
     private fun cancelWirelessTimeout() {
         wirelessTimeout?.let { handler.removeCallbacks(it) }
         wirelessTimeout = null
+    }
+
+    // --- wireless through the spare phone in the car ---
+
+    private var carPhoneLink: OwnPhoneLink? = null
+    private var carPhoneStreamed = false
+    private var carPhoneSaidBye = false
+    /** Played by the simulator, so no parking spot at the end. */
+    @Volatile private var carPhoneTest = false
+
+    /** [patient] is a start from the car's Bluetooth: the car phone may still be waking up. */
+    private fun beginCarPhone(patient: Boolean) {
+        startForegroundWithMic()
+        val phone = AppSettings.linkedCarPhone(this)
+        if (phone == null || ConnectionStateHolder.snapshot.link in setOf(CarLink.CABLE, CarLink.COMPUTER) || carPhoneLink != null) {
+            wirelessLog.log("start through the car phone ignored: linked=${phone != null} link=${ConnectionStateHolder.snapshot.link}")
+            if (session == null && carPhoneLink == null) stopSelfCleanly()
+            return
+        }
+        wirelessLog.log("looking for the car phone, patient=$patient")
+        stopping = false
+        acquireWakeLock()
+        closeWireless(disconnect = false)
+        carPhoneStreamed = false
+        carPhoneSaidBye = false
+        carPhoneTest = false
+        ConnectionStateHolder.update {
+            it.copy(link = CarLink.WIRELESS, wireless = WirelessPhase.SEARCHING, suggestion = null, target = null,
+                phase = ConnectionPhase.DISCONNECTED, carPhone = phone.name, carPhoneHealth = null)
+        }
+        carPhoneLink = OwnPhoneLink(this, phone, wirelessLog::log, carPhoneListener).also { it.start() }
+        armWirelessTimeout(if (patient) PATIENT_WINDOW_MS else CAR_PHONE_SEARCH_MS) { endWireless(WirelessPhase.NOT_FOUND) }
+    }
+
+    private val carPhoneListener = object : OwnPhoneLink.Listener {
+        override fun onCarPhone(address: InetAddress) {
+            cancelWirelessTimeout()
+            carPhoneSaidBye = false
+            stopCarPhoneSession()
+            lateinit var s: CarSession
+            s = CarSession(this@UsbLinkForegroundService, null, keepAndroidAuto = true, carPhone = address) { reason ->
+                handler.post { if (session === s) { session = null; wirelessLog.log("session through the car phone ended: $reason") } }
+            }
+            session = s
+            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.CONNECTING) }
+            s.startWireless()
+            // The ports are open now, so the car phone may let the car in.
+            carPhoneLink?.ready()
+        }
+
+        override fun onCarOff() {
+            stopCarPhoneSession()
+            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.CONNECTING) }
+        }
+
+        override fun onTest() { carPhoneTest = true }
+
+        override fun onBye() {
+            carPhoneSaidBye = true
+            waitForCarPhone()
+        }
+
+        override fun onLost() = waitForCarPhone()
+        override fun onHealth(health: CarPhoneHealth) = ConnectionStateHolder.update { it.copy(carPhoneHealth = health) }
+        override fun onWifi(isOn: Boolean) { if (!isOn) endWireless(WirelessPhase.WIFI_OFF) }
+    }
+
+    /** The picture is gone for now. An unplugged car phone means the end of the drive, so that waits only as long as the cable does. */
+    private fun waitForCarPhone() {
+        stopCarPhoneSession()
+        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.RECONNECTING, carPhoneHealth = null) }
+        val wait = when {
+            carPhoneSaidBye -> CAR_PHONE_BYE_MS
+            carPhoneStreamed -> RECONNECT_WINDOW_MS
+            else -> CAR_PHONE_SEARCH_MS
+        }
+        armWirelessTimeout(wait) { endWireless(if (carPhoneStreamed) WirelessPhase.IDLE else WirelessPhase.NOT_FOUND) }
+    }
+
+    private fun stopCarPhoneSession() {
+        val old = session
+        session = null
+        old?.stop()
+    }
+
+    private fun closeCarPhone() {
+        val link = carPhoneLink ?: return
+        carPhoneLink = null
+        cancelWirelessTimeout()
+        link.close(forget = AppSettings.linkedCarPhone(this) == null)
+        ConnectionStateHolder.update { it.copy(carPhone = null, carPhoneHealth = null) }
     }
 
     private fun notifyOpenToReconnect() {
@@ -690,6 +792,7 @@ class UsbLinkForegroundService : Service() {
     private fun cleanUp() {
         transportReconnectRunnable?.let { handler.removeCallbacks(it) }
         transportReconnectRunnable = null
+        closeCarPhone()
         closeWireless(disconnect = true)
         session?.stop()
         session = null
@@ -747,7 +850,7 @@ class UsbLinkForegroundService : Service() {
         )
 
         // Drivers see this on every drive, so plain words; the raw error stays in the logs.
-        val carName = wirelessTarget?.name ?: snapshot.carName ?: ""
+        val carName = wirelessTarget?.name ?: snapshot.carName ?: getString(R.string.your_car)
         val statusText = when {
             snapshot.link == CarLink.COMPUTER -> getString(if (snapshot.phase == ConnectionPhase.STREAMING) R.string.computer_on_title else R.string.computer_waiting)
             snapshot.link == CarLink.WIRELESS && snapshot.wireless == WirelessPhase.RECONNECTING ->
@@ -802,6 +905,10 @@ class UsbLinkForegroundService : Service() {
         const val ACTION_START_ADB_PROBE = "dev.caraalink.service.action.START_ADB_PROBE"
         const val ACTION_START_COMPUTER = "dev.caraalink.service.action.START_COMPUTER"
         private const val COMPUTER_WAIT_MS = 15 * 60_000L
+        const val ACTION_START_CAR_PHONE = "dev.caraalink.service.action.START_CAR_PHONE"
+        /** Joining the car phone's Wi-Fi can take two tries of 15 s. */
+        private const val CAR_PHONE_SEARCH_MS = 45_000L
+        private const val CAR_PHONE_BYE_MS = 30_000L
         const val ACTION_STOP = "dev.caraalink.service.action.STOP"
         const val ACTION_START_SESSION = "dev.caraalink.service.action.START_SESSION"
         /** A session that just failed stops the service; a leftover ERROR seen by a later update must not. */

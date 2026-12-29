@@ -78,7 +78,7 @@ private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
 
 /** One step at a time; each step checks itself and moves on. */
 @Composable
-fun SetupScreen(onDone: () -> Unit) {
+fun SetupScreen(onDone: () -> Unit, onCarPhone: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
@@ -161,6 +161,7 @@ fun SetupScreen(onDone: () -> Unit) {
                         onDone()
                     }, tonal = true)
                 }
+                QuietButton(stringResource(R.string.link_setup), onCarPhone)
                 SendLogsLink()
             }
         }

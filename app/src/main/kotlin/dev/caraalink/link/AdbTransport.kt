@@ -3,7 +3,7 @@ package dev.caraalink.link
 import android.os.Process
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
-import dev.caraalink.usb.UsbAccessoryConnection
+import dev.caraalink.usb.CarWire
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * OPEN -> OKAY(local, remote), WRTE needs an OKAY before the next WRTE.
  */
 class AdbTransport(
-    private val conn: UsbAccessoryConnection,
+    private val conn: CarWire,
     private val logger: DiagnosticLogger,
     private val handlerFor: (service: String) -> StreamHandler?,
     private val onClosed: (reason: String) -> Unit,
@@ -55,6 +55,9 @@ class AdbTransport(
         override fun backlogAgeMs(): Long = synchronized(this) { queue.peek()?.ageMs() ?: 0L }
 
         override fun clearBacklog() = synchronized(this) { queue.clear() }
+
+        /** Something still waits for the car's OKAY before it can go out. [backlogAgeMs] is 0 during its first millisecond. */
+        internal val hasBacklog: Boolean get() = synchronized(this) { queue.isNotEmpty() }
 
         internal fun onRemoteOkay() {
             synchronized(this) { canSend = true }

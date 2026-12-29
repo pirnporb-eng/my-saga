@@ -1,5 +1,6 @@
 package dev.caraalink.settings
 
+import dev.caraalink.carphone.LinkedPhone
 import dev.caraalink.wireless.RememberedCar
 import android.content.Context
 import android.content.SharedPreferences
@@ -53,6 +54,21 @@ object AppSettings {
 
     fun setWirelessCar(context: Context, car: RememberedCar?) = prefs(context).edit()
         .putString("wireless_car_name", car?.name).putString("wireless_car_address", car?.address).apply()
+
+    /** On the driver's own phone: the spare phone in the car that this one is linked with. */
+    fun linkedCarPhone(context: Context): LinkedPhone? = LinkedPhone.fromJson(prefs(context).getString("linked_car_phone", null))
+    fun setLinkedCarPhone(context: Context, phone: LinkedPhone?) = prefs(context).edit()
+        .putString("linked_car_phone", phone?.toJson()).remove("car_phone_for").apply()
+
+    /** On the spare phone: whose car phone this is. While set, the cable to the car is passed on instead of used here. */
+    fun carPhoneFor(context: Context): LinkedPhone? = LinkedPhone.fromJson(prefs(context).getString("car_phone_for", null))
+    fun setCarPhoneFor(context: Context, phone: LinkedPhone?) = prefs(context).edit()
+        .putString("car_phone_for", phone?.toJson()).remove("linked_car_phone").apply()
+
+    /** The name the owner gave this phone, or its model. */
+    fun phoneName(context: Context): String =
+        (runCatching { android.provider.Settings.Global.getString(context.contentResolver, android.provider.Settings.Global.DEVICE_NAME) }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL).take(40)
 
     /** The paired Bluetooth device (the car) whose connection starts the wireless search; null when off. */
     fun autoStartDevice(context: Context): RememberedCar? {

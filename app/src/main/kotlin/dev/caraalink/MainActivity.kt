@@ -18,13 +18,16 @@ import androidx.compose.runtime.setValue
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaTlsReceiver
 import dev.caraalink.aa.AaVersionProbe
+import dev.caraalink.carphone.CarPhoneService
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.AdvancedScreen
+import dev.caraalink.ui.CarPhoneScreen
 import dev.caraalink.ui.ComputerScreen
+import dev.caraalink.ui.LinkScreen
 import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.NearbyCarsScreen
@@ -35,7 +38,7 @@ import dev.caraalink.ui.rememberConnection
 import dev.caraalink.update.UpdateViewModel
 import dev.caraalink.ui.theme.SagaTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED, COMPUTER }
+enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED, COMPUTER, LINK, CAR_PHONE }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
@@ -56,7 +59,11 @@ class MainActivity : ComponentActivity() {
         }
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
-        val firstScreen = if (AppSettings.setupComplete(this)) Screen.HOME else Screen.SETUP
+        val firstScreen = when {
+            AppSettings.carPhoneFor(this) != null -> Screen.CAR_PHONE
+            AppSettings.setupComplete(this) -> Screen.HOME
+            else -> Screen.SETUP
+        }
         setContent {
             SagaTheme {
                 var screen by rememberSaveable { mutableStateOf(firstScreen) }
@@ -66,13 +73,15 @@ class MainActivity : ComponentActivity() {
                     screen = when {
                         screen == Screen.NEARBY -> nearbyFrom
                         screen == Screen.ADVANCED || screen == Screen.COMPUTER -> Screen.SETTINGS
+                        screen == Screen.LINK && AppSettings.carPhoneFor(this) != null -> Screen.CAR_PHONE
+                        screen == Screen.LINK -> if (AppSettings.setupComplete(this)) Screen.SETTINGS else Screen.SETUP
                         fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
                         else -> Screen.HOME
                     }
                     if (screen == Screen.HOME) fromSettings = false
                 }
                 val openNearby = { from: Screen -> nearbyFrom = from; screen = Screen.NEARBY }
-                BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
+                BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP && screen != Screen.CAR_PHONE) { back() }
                 // Before anything else, a new version has to be installed. Not while the car is connected, because an update closes the app.
                 val newVersion = updates.updater.newVersion
                 val connection = rememberConnection()
@@ -81,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     return@SagaTheme
                 }
                 when (screen) {
-                    Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
+                    Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME }, onCarPhone = { screen = Screen.LINK })
                     Screen.HOME -> HomeScreen(
                         updater = updates.updater,
                         onOpenSettings = { screen = Screen.SETTINGS },
@@ -94,6 +103,12 @@ class MainActivity : ComponentActivity() {
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
                         onAdvanced = { screen = Screen.ADVANCED },
                         onComputer = { screen = Screen.COMPUTER },
+                        onLink = { screen = Screen.LINK },
+                    )
+                    Screen.LINK -> LinkScreen(onBack = back, onIsCarPhone = { screen = Screen.CAR_PHONE })
+                    Screen.CAR_PHONE -> CarPhoneScreen(
+                        onNormalPhone = { screen = if (AppSettings.setupComplete(this)) Screen.HOME else Screen.SETUP },
+                        onNewCode = { screen = Screen.LINK },
                     )
                     Screen.COMPUTER -> ComputerScreen(onBack = back)
                     Screen.ADVANCED -> AdvancedScreen(onBack = back)
@@ -183,6 +198,11 @@ class MainActivity : ComponentActivity() {
         if (dev.caraalink.ui.isRepeatedAttach(recreated || fromRecents, dev.caraalink.connection.ConnectionStateHolder.snapshot)) return
         @Suppress("DEPRECATION")
         val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY) ?: return
+        if (AppSettings.carPhoneFor(this) != null) {
+            // This phone stays in the car and only passes the cable on.
+            startForegroundService(CarPhoneService.tell(this, CarPhoneService.ACTION_PLUGGED).putExtra(UsbManager.EXTRA_ACCESSORY, accessory))
+            return
+        }
         Log.i(TAG, "maybeAutoStartOnAttach: launched via attach intent, starting car session")
         val serviceIntent = Intent(this, UsbLinkForegroundService::class.java)
             .setAction(UsbLinkForegroundService.ACTION_START_SESSION)
@@ -211,6 +231,12 @@ class MainActivity : ComponentActivity() {
         // Opening the app connects to the remembered car; the cable and a running attempt both win.
         // Without Nearby devices the scan can only fail; Home's Connect without a cable asks for it instead.
         val canScan = checkSelfPermission(dev.caraalink.ui.NEARBY_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (canScan && AppSettings.linkedCarPhone(this) != null) {
+            if (intent?.action != UsbManager.ACTION_USB_ACCESSORY_ATTACHED && dev.caraalink.ui.shouldAutoConnect(ConnectionStateHolder.snapshot, true)) {
+                dev.caraalink.ui.startCarPhoneLink(this)
+            }
+            return
+        }
         if (canScan && dev.caraalink.ui.shouldAutoConnect(dev.caraalink.connection.ConnectionStateHolder.snapshot, AppSettings.wirelessCar(this) != null)) {
             dev.caraalink.ui.startWireless(this)
         }

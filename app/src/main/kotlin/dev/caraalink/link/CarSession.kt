@@ -32,6 +32,8 @@ class CarSession(
     private val showSupportPage: Boolean = false,
     /** The car simulator on a computer plays the car. */
     private val computer: java.net.InetAddress? = null,
+    /** The spare phone that stays in the car and passes the USB on. */
+    private val carPhone: java.net.InetAddress? = null,
     private val onEnded: (String) -> Unit,
 ) : MirrorHost {
 
@@ -102,7 +104,7 @@ class CarSession(
     /** The same channels over the car's Wi-Fi Direct TCP connections; the car shows up on its first CLIENT_INFO. */
     fun startWireless() {
         features.start()
-        transport = SocketTransport(logger, channels(), computer, ::onTransportClosed).also { it.start() }
+        transport = SocketTransport(logger, channels(), computer ?: carPhone, carPhone != null, onClosed = ::onTransportClosed).also { it.start() }
     }
 
     private fun channels(): (String) -> AdbTransport.StreamHandler? {

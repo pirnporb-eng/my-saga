@@ -26,6 +26,10 @@ class SocketTransport(
     private val handlerFor: (service: String) -> AdbTransport.StreamHandler?,
     /** Set for a test with a computer: only this one may connect. */
     private val onlyFrom: java.net.InetAddress? = null,
+    /** A spare phone sits between us and the car. Its own line says when the car is gone, and old pictures must wait here. */
+    private val viaCarPhone: Boolean = false,
+    /** Null listens everywhere. A test on one computer needs two of these side by side. */
+    private val listenOn: java.net.InetAddress? = null,
     private val onClosed: (reason: String) -> Unit,
 ) : CarTransport {
 
@@ -39,7 +43,7 @@ class SocketTransport(
         if (!running.compareAndSet(false, true)) return
         for (port in PORTS) {
             val server = try {
-                ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port)) }
+                listen(port)
             } catch (e: IOException) {
                 logger.log("listen on $port failed: ${e.message}")
                 continue
@@ -49,6 +53,22 @@ class SocketTransport(
         }
         listening = servers.isNotEmpty()
         logger.log("listening on ${servers.joinToString { it.localPort.toString() }}")
+    }
+
+    /** Right after a session ended, its port can stay taken for some milliseconds. Without it the car would find a closed door. */
+    private fun listen(port: Int): ServerSocket {
+        var tries = 0
+        while (true) {
+            val server = ServerSocket().apply { reuseAddress = true }
+            try {
+                server.bind(if (listenOn == null) InetSocketAddress(port) else InetSocketAddress(listenOn, port))
+                return server
+            } catch (e: IOException) {
+                runCatching { server.close() }
+                if (++tries > 25) throw e
+                Thread.sleep(20)
+            }
+        }
     }
 
     override fun stop(reason: String) {
@@ -70,6 +90,7 @@ class SocketTransport(
                 continue
             }
             socket.tcpNoDelay = true
+            if (viaCarPhone) socket.sendBufferSize = dev.caraalink.carphone.UsbRelay.BUFFER
             val handler = handlerFor("tcp:$port")
             logger.log("car connected to tcp:$port from ${socket.remoteSocketAddress}")
             accepted++
@@ -106,7 +127,7 @@ class SocketTransport(
         stream.close()
         streams -= stream
         synchronized(dispatch) { handler.onClose(stream) }
-        if (port == PXC_PORT) stop(reason)
+        if (port == PXC_PORT && !viaCarPhone) stop(reason)
     }
 
     inner class SocketStream(override val localId: Int, val socket: Socket) : MirrorStream {
