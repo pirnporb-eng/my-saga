@@ -6,6 +6,7 @@ import android.hardware.display.VirtualDisplay
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import dev.caraalink.computer.Pinch
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.home.GpsSpeed
 import dev.caraalink.radio.Radio
@@ -162,12 +163,26 @@ class CarDisplay(
         ev.recycle()
     }
 
+    /** Zooms Android Auto. My Saga's own pages can't zoom, and two fingers there would press things. */
+    fun zoom(x: Float, y: Float, bigger: Float) = main.post {
+        val view = window?.window?.decorView ?: return@post
+        if (window?.home?.isOpen == true || mode != Mode.AA) return@post
+        pinch.zoom(x * view.width, y * view.height, bigger)
+    }
+
+    private val pinch = Pinch(
+        width = { window?.window?.decorView?.width ?: 0 },
+        height = { window?.window?.decorView?.height ?: 0 },
+        touch = { window?.window?.decorView?.dispatchTouchEvent(it) },
+    )
+
     /** Draws the current screen again, so a still picture still gives the encoder a fresh frame. */
     fun redraw() = main.post { window?.window?.decorView?.invalidate() }
 
     fun release() = main.post {
         gps.stop()
         Radio.stop() // the drive is over
+        pinch.stop()
         window?.dismiss()
         window = null
         carDisplay?.release()

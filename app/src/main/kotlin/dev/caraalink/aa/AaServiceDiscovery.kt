@@ -185,7 +185,9 @@ object AaServiceDiscovery {
         // adaptive bitrate is making 1080p blocky. Only changes what the
         // *default* (non-custom) path resolves to -- Custom resolution
         // still wins outright below when it's set.
-        val defaultRes = if (AppSettings.videoDownscale720p(context)) {
+        // The car simulator can ask for a sharper picture than a car screen has.
+        val sharpTest = dev.caraalink.computer.PretendDrive.speed != null && dev.caraalink.link.CarScreenInfo.height > 720
+        val defaultRes = if (AppSettings.videoDownscale720p(context) && !sharpTest) {
             if (portrait) AaResolution.R720X1280 else AaResolution.R1280X720
         } else if (portrait) AaResolution.R1080X1920 else AaResolution.R1920X1080
         val resolution = if (customWh != null) {

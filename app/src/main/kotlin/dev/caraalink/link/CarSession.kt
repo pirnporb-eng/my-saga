@@ -3,8 +3,11 @@ package dev.caraalink.link
 import android.content.Context
 
 import android.hardware.usb.UsbAccessory
+import android.media.AudioManager
 import android.util.Log
+import android.view.KeyEvent
 import dev.caraalink.aa.AndroidAutoServer
+import dev.caraalink.computer.ComputerKey
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
 
@@ -432,7 +435,8 @@ class CarSession(
             dev.caraalink.settings.AppSettings.setLastCarScreen(context, config.width, config.height, config.wantFps)
         }
         // The car's own request, as CarbitLink sends it; the setting only covers a car that asks for none.
-        val bitRate = if (config.bitRate > 0) config.bitRate else dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000
+        val asked = if (config.bitRate > 0) config.bitRate else dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000
+        val bitRate = if (dev.caraalink.settings.AppSettings.bestPicture(context)) maxOf(asked, BEST_BIT_RATE) else asked
         // The dongle re-sends this CONFIG_CAPTURE control message on its own
         // periodically -- not just on an actual resolution/orientation change
         // -- confirmed from a real log: it showed up twice (~9s apart) during
@@ -491,6 +495,23 @@ class CarSession(
         val fx = x * enc.width.toFloat() / c.width
         val fy = y * enc.height.toFloat() / c.height
         display.touch(action, fx, fy)
+    }
+
+    /** The wheel of the computer's mouse. The place goes from 0 to 1. */
+    fun zoom(x: Float, y: Float, bigger: Float) = display.zoom(x, y, bigger)
+
+    /** A key of the computer. */
+    fun press(key: ComputerKey) {
+        val button = when (key) {
+            ComputerKey.HOME -> return onKey(MirrorControlChannel.KEY_HOME)
+            ComputerKey.BACK -> return onKey(MirrorControlChannel.KEY_BACK)
+            ComputerKey.PLAY -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+            ComputerKey.NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT
+            ComputerKey.PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+        }
+        val audio = context.getSystemService(AudioManager::class.java)
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, button))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, button))
     }
 
     override fun onKey(key: Int) {
@@ -611,6 +632,8 @@ class CarSession(
 
     companion object {
         private const val TAG = "CarSession"
+        /** Near the most that H.264 level 3.1 allows. The car asks for about 4 million. */
+        private const val BEST_BIT_RATE = 12_000_000
         private const val APPSTATUS_BACKGROUND = 0x20030
         /** carIsBusy() keeps this near empty; the room is for frames already inside the encoder, as overflowing freezes the picture. */
         private const val MAX_PULL_QUEUE = 4

@@ -11,11 +11,13 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.util.Log
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.widget.FrameLayout
+import dev.caraalink.computer.PretendDrive
 import dev.caraalink.link.CarScreenInfo
 import dev.caraalink.parked.MapPicture
 import dev.caraalink.parked.Parked
@@ -42,6 +44,7 @@ class CarPreviewActivity : Activity() {
         super.onCreate(savedInstanceState)
         CarScreenInfo.update(carWidth, carHeight, 0)
         intent.getStringExtra("weather")?.let { WeatherNow.site = it }
+        PretendDrive.start(this) // it stands still, so the widgets can be moved
         playPretendSong()
         car = CarDisplay(this, onOpenAa = ::showAuto)
         val view = SurfaceView(this)
@@ -71,13 +74,15 @@ class CarPreviewActivity : Activity() {
             MapPicture.site = it
             Parked.driveEnded(this)
         }
+        intent.getStringExtra("zoom")?.let { car.zoom(0.5f, 0.5f, it.toFloat()) }
+        if (intent.hasExtra("kmh")) PretendDrive.setKmh(intent.getIntExtra("kmh", 0))
         intent.getStringExtra("key")?.let { car.homeKey(back = it == "BACK") }
     }
 
     private fun show(screen: String) = if (screen == "AA") showAuto() else car.showStatus(CarScreen.valueOf(screen))
 
     private fun showAuto() {
-        car.showAa(1280, 720, onSurface = { it?.let(::paintStandIn) }, onTouch = { _, _, _ -> })
+        car.showAa(1280, 720, onSurface = { it?.let(::paintStandIn) }, onTouch = { fingers, which, action -> Log.i("Preview", "touch $action finger $which at $fingers") })
     }
 
     /** Stands in for a music app. The logo is My Saga's own, because this app is the one that says it plays. */
@@ -132,6 +137,7 @@ class CarPreviewActivity : Activity() {
 
     override fun onDestroy() {
         car.release()
+        PretendDrive.stop(this)
         music.release()
         super.onDestroy()
     }

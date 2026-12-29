@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.10.0] - 2026-12-30
+
+### Added
+- Move the widgets on the home page: hold one, then drag it, change its size, remove it, or add another. Only while the car stands still
+- New widgets: radio, trips, and an Android Auto button
+- Best picture on the car: 12 Mbit/s instead of the 4 the car asks for, with a switch in Settings
+- Car simulator: zoom with the mouse wheel or + and -, move the map with the arrow keys, and keys for the music, Home and Back
+
+### Changed
+- Car simulator: a sharper picture, with "Real car size" to see it as the car does
+
 ## [0.9.0] - 2026-12-30
 
 ### Added

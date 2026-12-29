@@ -66,11 +66,11 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
         pager.addPage(radio)
         pager.addPage(settings)
         val dock = Dock(context, listOf(
-            DockButton("Home", R.drawable.tile_home, HOME) { pager.goTo(HOME) },
-            DockButton("Speedometer", R.drawable.tile_speed, DRIVE) { pager.goTo(DRIVE) },
-            DockButton("Radio", R.drawable.tile_radio, RADIO) { pager.goTo(RADIO) },
+            DockButton("Home", R.drawable.tile_home, HOME) { goTo(HOME) },
+            DockButton("Speedometer", R.drawable.tile_speed, DRIVE) { goTo(DRIVE) },
+            DockButton("Radio", R.drawable.tile_radio, RADIO) { goTo(RADIO) },
             DockButton("Android Auto", R.drawable.tile_auto, null) { openAuto() },
-            DockButton("Settings", R.drawable.tile_settings, SETTINGS) { pager.goTo(SETTINGS) },
+            DockButton("Settings", R.drawable.tile_settings, SETTINGS) { goTo(SETTINGS) },
         ))
         pager.onMove = dock::moveTo
 
@@ -100,9 +100,19 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
         }
     }
 
-    private fun makeHome() = CarHomePage(context, homeLook, music, openAuto, openMusic, openDrive = { pager.goTo(DRIVE) }, openRadio = { pager.goTo(RADIO) })
+    private fun makeHome() = CarHomePage(
+        context, homeLook, music,
+        Doors(openAuto, openMusic, drive = { goTo(DRIVE) }, radio = { goTo(RADIO) }),
+        onEditing = { status.visibility = if (it) INVISIBLE else VISIBLE },
+    )
+
+    private fun goTo(page: Int) {
+        home.stopEditing()
+        pager.goTo(page)
+    }
 
     private fun changeHome(look: HomeLook) {
+        home.stopEditing()
         home.showLive(null)
         homeLook = look
         home = makeHome()
@@ -156,6 +166,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
     fun close() {
         if (!isOpen) return
         isOpen = false
+        home.stopEditing()
         clock.removeCallbacks(everySecond)
         moveTo(0f)
     }

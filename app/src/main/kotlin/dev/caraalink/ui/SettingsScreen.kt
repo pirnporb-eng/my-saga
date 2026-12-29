@@ -74,6 +74,7 @@ fun SettingsScreen(updater: dev.caraalink.update.Updater, onBack: () -> Unit, on
         Group(
             { shape -> SongNamesRow(shape) },
             { shape -> TypingRow(shape) },
+            { shape -> BestPictureRow(shape) },
             { shape ->
                 GroupRow(shape, painterResource(R.drawable.ic_devices), stringResource(R.string.computer_title), stringResource(R.string.computer_row_body), onClick = onComputer)
             },
@@ -108,6 +109,23 @@ private fun WirelessCarRow() {
             },
         )
     })
+}
+
+@Composable
+private fun BestPictureRow(shape: Shape) {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(AppSettings.bestPicture(context)) }
+    GroupRow(
+        shape,
+        painterResource(R.drawable.ic_tune),
+        stringResource(R.string.best_picture),
+        stringResource(if (on) R.string.best_picture_on else R.string.best_picture_off),
+        trailing = { CheckSwitch(on) },
+        onClick = {
+            on = !on
+            AppSettings.setBestPicture(context, on)
+        },
+    )
 }
 
 /** Off by default. Turning it on asks once, because it lifts Android Auto's typing lock while moving. */

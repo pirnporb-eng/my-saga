@@ -29,7 +29,9 @@ import dev.caraalink.parked.Parked
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.computer.ComputerKey
 import dev.caraalink.computer.ComputerLink
+import dev.caraalink.computer.Order
 import dev.caraalink.computer.PretendDrive
 import dev.caraalink.diagnostics.AdbHandshakeProbe
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -401,6 +403,14 @@ class UsbLinkForegroundService : Service() {
                 ready.countDown()
             }
             ready.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        }
+
+        override fun onZoom(zoom: Order.Zoom) {
+            handler.post { session?.zoom(zoom.x, zoom.y, zoom.bigger) }
+        }
+
+        override fun onKey(key: ComputerKey) {
+            handler.post { session?.press(key) }
         }
 
         override fun onUnplug() {

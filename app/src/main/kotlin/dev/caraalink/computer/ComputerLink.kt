@@ -15,9 +15,15 @@ import java.security.SecureRandom
 import kotlin.concurrent.thread
 
 /** What the car simulator can say, one line each. The program is in the simulator folder of the project. */
+/** The keys of the computer that do something. */
+enum class ComputerKey { HOME, BACK, PLAY, NEXT, PREVIOUS }
+
 sealed interface Order {
     data class Code(val code: String) : Order
     data class Speed(val kmh: Int) : Order
+    /** The mouse wheel at a place on the car screen, both from 0 to 1. */
+    data class Zoom(val x: Float, val y: Float, val bigger: Float) : Order
+    data class Key(val key: ComputerKey) : Order
     data object Unplug : Order
 
     companion object {
@@ -26,6 +32,9 @@ sealed interface Order {
             return when (words[0]) {
                 "CODE" -> words.getOrNull(1)?.let(::Code)
                 "SPEED" -> words.getOrNull(1)?.toIntOrNull()?.let(::Speed)
+                "ZOOM" -> words.drop(1).mapNotNull(String::toFloatOrNull).takeIf { it.size == 3 && it.all(Float::isFinite) }
+                    ?.let { (x, y, bigger) -> Zoom(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f), bigger.coerceIn(0.2f, 5f)) }
+                "KEY" -> ComputerKey.entries.find { it.name == words.getOrNull(1) }?.let(::Key)
                 "UNPLUG" -> Unplug
                 else -> null
             }
@@ -41,6 +50,8 @@ class ComputerLink(private val context: Context, private val logger: DiagnosticL
     interface Listener {
         /** The code was right. The car's own ports must be open when this returns. */
         fun onComputer(address: InetAddress)
+        fun onZoom(zoom: Order.Zoom)
+        fun onKey(key: ComputerKey)
         fun onUnplug()
         fun onComputerGone()
         fun onTooManyWrongCodes()
@@ -94,6 +105,8 @@ class ComputerLink(private val context: Context, private val logger: DiagnosticL
                         say("OK $width $height")
                     }
                     is Order.Speed -> if (isIn) PretendDrive.setKmh(order.kmh)
+                    is Order.Zoom -> if (isIn) listener.onZoom(order)
+                    is Order.Key -> if (isIn) listener.onKey(order.key)
                     Order.Unplug -> if (isIn) { listener.onUnplug(); break }
                     null -> Unit // also the "still here" lines
                 }

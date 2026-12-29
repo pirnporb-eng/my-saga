@@ -13,6 +13,7 @@ This is a modified version of [Saga Auto](https://github.com/moatazgalaleldin/Sa
 - USB cable only, with the wireless screens hidden
 - Up to 60 frames a second, more touch updates, and old frames are skipped instead of queued
 - In-app updates from GitHub releases
+- Home pages with widgets that can be moved (`home/HomeBoard.kt`)
 - A car simulator for Windows (`simulator/`)
 
 ## Setup

@@ -17,10 +17,10 @@
   .frame { padding: 16px; border-radius: 26px; background: #05060a; box-shadow: 0 0 0 1.5px #3a404c, 0 24px 60px #000a; line-height: 0 }
   canvas { border-radius: 12px; background: #000; cursor: pointer; touch-action: none; display: block }
   .frame { position: relative } #wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; color: #a9b0bd; pointer-events: none }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 30px; padding: 20px 26px 24px }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 22px; padding: 20px 26px 24px }
   .speed { display: flex; align-items: center; gap: 14px }
   .speed output { width: 92px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums }
-  input[type=range] { width: 260px; accent-color: #0a62f0 }
+  input[type=range] { width: 170px; accent-color: #0a62f0 }
   .small { font-size: 14px; color: #a9b0bd }
   select { background: #1d212a; border: 1px solid #3a404c; border-radius: 10px; padding: 7px 10px }
   .start { margin: auto; width: min(560px, 92vw); padding: 34px 38px; border-radius: 28px; background: #171a22; box-shadow: 0 0 0 1.5px #2c313c }
@@ -32,6 +32,7 @@
   form .main { flex: 1; border-radius: 14px; font-size: 18px }
   #message { min-height: 48px; margin-top: 16px; color: #ffb454 }
   details { margin-top: 4px } summary { cursor: pointer } details input { margin-top: 10px; padding: 9px 12px; width: 220px }
+  .keys { width: 100%; text-align: center; margin-top: -4px } kbd { font: inherit; color: #d5d9e1; background: #1d212a; border: 1px solid #3a404c; border-radius: 6px; padding: 1px 7px }
   [hidden] { display: none !important }
 </style>
 
@@ -62,7 +63,9 @@
   <label>Screen <select id="size">
     <option value="0x0">Your car's</option><option>800x480</option><option>1024x600</option><option>1280x720</option><option>1920x720</option>
   </select></label>
+  <label>Picture <select id="quality"><option value="sharp">Sharp</option><option value="car">Real car size</option></select></label>
   <span class="small" id="rate"></span>
+  <span class="small keys"><kbd>Wheel</kbd> or <kbd>+</kbd> <kbd>-</kbd> zoom the map &nbsp; <kbd>Arrows</kbd> move it &nbsp; <kbd>Space</kbd> play or pause &nbsp; <kbd>N</kbd> <kbd>P</kbd> next, previous song &nbsp; <kbd>H</kbd> home &nbsp; <kbd>Esc</kbd> back</span>
 </div>
 
 <script>
@@ -84,7 +87,7 @@ function plugIn() {
   const [width, height] = size.split('x').map(Number)
   $('go').disabled = $('unplug').disabled = true
   say('Looking for your phone…')
-  send({ do: 'plug in', code, address, width, height })
+  send({ do: 'plug in', code, address, width, height, sharp: $('quality').value === 'sharp' })
 }
 
 function hear(news) {
@@ -189,18 +192,60 @@ function touch(kind, e) {
   const place = (v, from, long, most) => Math.max(0, Math.min(most - 1, Math.round((v - from) / long * most)))
   send({ do: 'touch', kind, x: place(e.clientX, box.left, box.width, canvas.width), y: place(e.clientY, box.top, box.height, canvas.height) })
 }
-canvas.onpointerdown = e => { if (e.button) return; finger = true; canvas.setPointerCapture(e.pointerId); touch(2, e) }
+canvas.onpointerdown = e => { if (e.button) return; document.activeElement?.blur(); stopPan(); finger = true; canvas.setPointerCapture(e.pointerId); touch(2, e) }
 canvas.onpointermove = e => { if (finger && e.timeStamp - last > 8) { last = e.timeStamp; touch(3, e) } }
 canvas.onpointerup = canvas.onpointercancel = e => { if (finger) { finger = false; touch(1, e) } }
 canvas.oncontextmenu = e => e.preventDefault()
+
+// --- the wheel and the keyboard ---
+
+let turned = 0, wheelAt = [.5, .5], wheelTimer = 0
+function zoom(bigger, x = .5, y = .5) { send({ do: 'zoom', bigger, atX: x, atY: y }) }
+canvas.addEventListener('wheel', e => {
+  e.preventDefault()
+  if (finger) return
+  const box = canvas.getBoundingClientRect()
+  wheelAt = [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height]
+  turned += e.deltaY * (e.deltaMode === 1 ? 33 : 1)
+  wheelTimer ||= setTimeout(() => { zoom(Math.exp(-turned / 500), ...wheelAt); turned = wheelTimer = 0 }, 40)
+}, { passive: false })
+
+/** An arrow key drags the map with a finger that the computer moves. */
+let panTimer = 0, panEnd = null
+function stopPan() { if (panEnd) { clearInterval(panTimer); panEnd(); panEnd = null } }
+function pan(dx, dy) {
+  if (finger || panEnd) return
+  const w = canvas.width, h = canvas.height, far = h * .3, steps = 12
+  let step = 0
+  const at = kind => send({ do: 'touch', kind, x: Math.round(w / 2 - dx * far * (step / steps - .5)), y: Math.round(h / 2 - dy * far * (step / steps - .5)) })
+  at(2)
+  panEnd = () => at(1)
+  panTimer = setInterval(() => { if (step < steps) { step++; at(3) } else stopPan() }, 16)
+}
+
+const keys = {
+  '+': () => zoom(1.35), '=': () => zoom(1.35), '-': () => zoom(1 / 1.35), '_': () => zoom(1 / 1.35),
+  ArrowLeft: () => pan(-1, 0), ArrowRight: () => pan(1, 0), ArrowUp: () => pan(0, -1), ArrowDown: () => pan(0, 1),
+}
+const presses = { ' ': 'PLAY', n: 'NEXT', p: 'PREVIOUS', h: 'HOME', Escape: 'BACK' }
+addEventListener('keydown', e => {
+  if (!connected || e.ctrlKey || e.altKey || e.metaKey) return
+  const on = document.activeElement?.tagName
+  if (on === 'SELECT' || on === 'INPUT' || on === 'BUTTON' && e.key === ' ') return // that control uses the key itself
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
+  if (keys[key]) { e.preventDefault(); keys[key]() }
+  else if (presses[key] && !e.repeat) { e.preventDefault(); send({ do: 'key', key: presses[key] }) }
+})
 
 // --- the driving ---
 
 function setSpeed(kmh) { $('speed').value = kmh; $('kmh').value = kmh + ' km/h'; send({ do: 'speed', kmh }) }
 $('speed').oninput = e => setSpeed(+e.target.value)
-$('stop').onclick = () => setSpeed(0)
+$('speed').onchange = () => $('speed').blur()
+$('stop').onclick = () => { setSpeed(0); $('stop').blur() }
 $('unplug').onclick = () => { send({ do: 'unplug' }); leave('The cable is out. To plug in again, tap Start the test on your phone and type the new code.'); $('code').value = ''; $('code').focus() }
-$('size').onchange = e => { size = e.target.value; plugIn() }
+$('quality').onchange = () => { $('quality').blur(); plugIn() }
+$('size').onchange = e => { size = e.target.value; e.target.blur(); plugIn() }
 $('form').onsubmit = e => { e.preventDefault(); code = $('code').value; address = $('address').value.trim(); plugIn() }
 openLink()
 </script>

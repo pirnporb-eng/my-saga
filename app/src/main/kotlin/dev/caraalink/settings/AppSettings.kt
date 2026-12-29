@@ -4,7 +4,9 @@ import dev.caraalink.wireless.RememberedCar
 import android.content.Context
 import android.content.SharedPreferences
 import app.mysaga.looks.Theme
+import dev.caraalink.home.HomeGrid
 import dev.caraalink.home.HomeLook
+import dev.caraalink.home.Spot
 import androidx.preference.PreferenceManager
 
 /**
@@ -77,6 +79,11 @@ object AppSettings {
     fun homeLook(context: Context): HomeLook = HomeLook.named(prefs(context).getString(HOME_LOOK, null))
     fun setHomeLook(context: Context, look: HomeLook) = prefs(context).edit().putString(HOME_LOOK, look.name).apply()
 
+    /** The widgets of a home screen, where the driver put them. */
+    fun homePage(context: Context, look: HomeLook): List<Spot> = HomeGrid.read(prefs(context).getString(HOME_PAGE + look.name, null)) ?: look.start
+    fun setHomePage(context: Context, look: HomeLook, page: List<Spot>) =
+        prefs(context).edit().putString(HOME_PAGE + look.name, HomeGrid.write(page)).apply()
+
     /** Calls [changed] when a theme or a home screen is chosen, on the car or on the phone. Keep the result: it is what [stopWatching] needs. */
     fun watchCarLook(context: Context, changed: () -> Unit) =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == CAR_THEME || key == HOME_LOOK) changed() }
@@ -87,6 +94,7 @@ object AppSettings {
 
     private const val CAR_THEME = "car_theme"
     private const val HOME_LOOK = "home_look"
+    private const val HOME_PAGE = "home_page_"
 
     /** The car screen's size and frame rate from its last connection, shown in Advanced settings. */
     fun lastCarScreen(context: Context): Triple<Int, Int, Int>? {
@@ -135,6 +143,10 @@ object AppSettings {
         "60" -> 60
         else -> if (carWantFps in 1..59) 30 else 60
     }
+
+    /** Sends the car a picture with less compression than it asks for. */
+    fun bestPicture(context: Context): Boolean = prefs(context).getBoolean("best_picture", true)
+    fun setBestPicture(context: Context, value: Boolean) = prefs(context).edit().putBoolean("best_picture", value).apply()
 
     fun videoBitrateKbps(context: Context): Int =
         prefs(context).getString("video_bitrate_kbps", "6000")?.toIntOrNull() ?: 6000

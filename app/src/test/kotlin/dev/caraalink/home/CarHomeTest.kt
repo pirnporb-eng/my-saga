@@ -37,10 +37,4 @@ class CarHomeTest {
         // The last message is remembered while Android Auto is on, and must not be shown then.
         assertEquals("Tap to open", CarDisplay.autoState(Mode.AA, CarScreen.WAITING))
     }
-
-    @Test
-    fun `the map keeps the shape of the car screen and fits the room`() {
-        assertEquals(610, MapLayout.mapWidth(roomWide = 610, roomHigh = 424, screenWidth = 1024, screenHeight = 600))
-        assertEquals(1130, MapLayout.mapWidth(roomWide = 1400, roomHigh = 424, screenWidth = 1920, screenHeight = 720))
-    }
 }

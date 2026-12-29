@@ -16,6 +16,10 @@ type order struct {
 	Width, Height int
 	Kind, X, Y    int
 	Kmh           int
+	Sharp         bool
+	AtX, AtY      float64
+	Bigger        float64
+	Key           string
 }
 
 type news struct {
@@ -83,12 +87,28 @@ func serveWindow(conn *websocket.Conn) {
 			if current != nil {
 				current.setSpeed(o.Kmh)
 			}
+		case "zoom":
+			if current != nil {
+				current.zoom(o.AtX, o.AtY, o.Bigger)
+			}
+		case "key":
+			if current != nil && isKey(o.Key) {
+				current.key(o.Key)
+			}
 		case "key frame":
 			if current != nil {
 				current.needKeyFrame()
 			}
 		}
 	}
+}
+
+func isKey(name string) bool {
+	switch name {
+	case "HOME", "BACK", "PLAY", "NEXT", "PREVIOUS":
+		return true
+	}
+	return false
 }
 
 func findAndPlugIn(o order) (*car, error) {
@@ -100,7 +120,7 @@ func findAndPlugIn(o order) (*car, error) {
 	}
 	err := errNoPhone
 	for _, phone := range phones {
-		c, problem := plugIn(phone, o.Code, o.Width, o.Height)
+		c, problem := plugIn(phone, o.Code, o.Width, o.Height, o.Sharp)
 		if problem == nil {
 			return c, nil
 		}

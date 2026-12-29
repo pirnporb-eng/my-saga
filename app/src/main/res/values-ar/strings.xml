@@ -247,6 +247,9 @@
     <string name="parked_switch">حفظ مكان ركن السيارة</string>
     <string name="parked_switch_body">عند فصل الكابل. صورة الخريطة واسم الشارع من الإنترنت</string>
     <string name="about_map">صورة الخريطة من مساهمي OpenStreetMap</string>
+    <string name="best_picture">أفضل صورة على شاشة السيارة</string>
+    <string name="best_picture_on">12 ميجابت/ث. لو الشاشة بطيئة، اقفله ووصّل تاني</string>
+    <string name="best_picture_off">الجودة اللي العربية بتطلبها</string>
     <string name="computer_title">الاختبار على الكمبيوتر</string>
     <string name="computer_row_body">بدون سيارة. برنامج ويندوز يعمل كشاشة السيارة</string>
     <string name="computer_off_title">جرّب بدون السيارة</string>

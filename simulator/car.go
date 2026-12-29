@@ -27,7 +27,7 @@ const (
 
 	touchUp, touchDown, touchMove = 1, 2, 3
 
-	bitRate      = 4 << 20          // a real car screen asked for this
+	carBitRate   = 4 << 20          // a real car screen asked for this
 	framePause   = time.Second / 75 // and pulled about this often
 	biggestFrame = 8 << 20
 )
@@ -44,13 +44,14 @@ type car struct {
 	info, updates net.Conn
 	control, data net.Conn
 	Width, Height int
+	bitRate       uint32
 
 	sending sync.Mutex // hello and control are written from several places
 	closing sync.Once
 	closed  chan struct{}
 }
 
-func plugIn(address, code string, width, height int) (*car, error) {
+func plugIn(address, code string, width, height int, sharp bool) (*car, error) {
 	hello, reader, err := knock(address, 3*time.Second)
 	if err != nil {
 		return nil, errNoPhone
@@ -73,6 +74,10 @@ func plugIn(address, code string, width, height int) (*car, error) {
 	}
 	if c.Width < 320 || c.Height < 200 || c.Width > 4096 || c.Height > 4096 {
 		c.Width, c.Height = 1024, 600
+	}
+	c.bitRate = carBitRate
+	if sharp {
+		c.sharpen()
 	}
 	if err := c.connect(); err != nil {
 		c.close()
@@ -105,7 +110,7 @@ func (c *car) connect() (err error) {
 
 	replies := make(chan uint16, 8)
 	go c.readControl(replies)
-	c.send(configVideo, videoConfig(c.Width, c.Height))
+	c.send(configVideo, videoConfig(c.Width, c.Height, c.bitRate))
 	if err := waitFor(replies, configVideo+1); err != nil {
 		return err
 	}
@@ -228,6 +233,20 @@ func (c *car) needKeyFrame() { c.send(startVideo, nil) }
 
 func (c *car) setSpeed(kmh int) { c.say(fmt.Sprintf("SPEED %d", kmh)) }
 
+// zoom has the place on the screen from 0 to 1. A bigger of 1.2 makes the map a fifth bigger.
+func (c *car) zoom(x, y, bigger float64) { c.say(fmt.Sprintf("ZOOM %.4f %.4f %.4f", x, y, bigger)) }
+
+func (c *car) key(name string) { c.say("KEY " + name) }
+
+// sharpen asks for the same shape in more points and with less compression, because a computer shows
+// the car's small picture much bigger than the car does.
+func (c *car) sharpen() {
+	c.bitRate = 4 * carBitRate
+	if c.Height < 900 && c.Width < 1500 {
+		c.Width, c.Height = c.Width*3/2/16*16, c.Height*3/2/16*16
+	}
+}
+
 func (c *car) unplug() {
 	c.say("UNPLUG")
 	time.Sleep(300 * time.Millisecond)
@@ -322,7 +341,7 @@ func message(kind uint16, body []byte) []byte {
 	return append(m, body...)
 }
 
-func videoConfig(width, height int) []byte {
+func videoConfig(width, height int, bitRate uint32) []byte {
 	b := binary.LittleEndian.AppendUint16(nil, uint16(width))
 	b = binary.LittleEndian.AppendUint16(b, uint16(height))
 	b = binary.LittleEndian.AppendUint32(b, 0) // pictures a second: 0 means the car asks for each one

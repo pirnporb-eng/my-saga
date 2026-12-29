@@ -13,7 +13,7 @@ func TestMessagesLookLikeTheCars(t *testing.T) {
 	if got, want := message(0x72, nil), []byte{0x72, 0, 0, 0, 0, 0, 0, 0}; !bytes.Equal(got, want) {
 		t.Errorf("message: %v", got)
 	}
-	if got := len(videoConfig(1024, 600)); got != 32 {
+	if got := len(videoConfig(1024, 600, carBitRate)); got != 32 {
 		t.Errorf("video config is %d bytes", got)
 	}
 }
