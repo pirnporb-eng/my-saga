@@ -149,7 +149,9 @@ class PhoneWifi(
      * usually no other Wi-Fi. 2.4 GHz is left alone: the phone has a second radio for that one.
      */
     @Suppress("DEPRECATION")
-    private fun homeChannel(): Int? = runCatching { wifi?.connectionInfo?.frequency }.getOrNull()?.takeIf { it in 5_000..5_900 }
+    private fun homeFrequency(): Int? = runCatching { wifi?.connectionInfo?.frequency }.getOrNull()?.takeIf { it > 0 }
+
+    private fun homeChannel(): Int? = homeFrequency()?.takeIf { it in 5_000..5_900 }
 
     private fun make() {
         val home = homeChannel()?.takeIf { opens && tries == 0 && !homeRefused }
@@ -165,8 +167,8 @@ class PhoneWifi(
         val answer = object : WifiP2pManager.ActionListener {
             override fun onSuccess() = log(if (opens) "opening the network, ${if (home != null) "on the home Wi-Fi's $home MHz" else "band $band"}" else "joining the network")
             override fun onFailure(reason: Int) {
-                log("${if (opens) "opening" else "joining"} failed: reason $reason, band $band")
-                again(2_000)
+                log("${if (opens) "opening" else "joining"} failed: reason $reason, ${if (home != null) "$home MHz" else "band $band"}")
+                again(if (home != null) 300 else 2_000)
             }
         }
         main.removeCallbacks(tooLong)
@@ -193,7 +195,7 @@ class PhoneWifi(
         isUp = true
         main.removeCallbacks(tooLong)
         main.removeCallbacks(attempt)
-        log("network is up on ${group.frequency} MHz, ${group.`interface`}")
+        log("network is up on ${group.frequency} MHz, ${group.`interface`}, home Wi-Fi: ${homeFrequency()?.let { "$it MHz" } ?: "none"}")
         listener.onUp(host, if (opens) host else WirelessLink.p2pAddress())
     }
 

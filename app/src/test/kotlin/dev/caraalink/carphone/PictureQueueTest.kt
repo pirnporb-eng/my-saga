@@ -16,7 +16,7 @@ class PictureQueueTest {
     private fun numberOf(piece: ByteArray) = ByteBuffer.wrap(piece).getInt(piece.size - 4)
 
     /** The driver's phone makes [fps] pictures, the car takes [carMs] for each one, and Wi-Fi needs [wifiMs] there and back. */
-    private inner class Drive(val wifiMs: Long, val fps: Int, val carMs: Long, val isAhead: Boolean = true) {
+    private inner class Drive(val wifiMs: Long, val fps: Int, val carMs: Long, val isAhead: Boolean = true, val jitterMs: Int = 0) {
         private inner class Event(val at: Long, val order: Int, val run: () -> Unit)
         private val events = PriorityQueue<Event>(compareBy<Event> { it.at }.thenBy { it.order })
         private var count = 0
@@ -27,11 +27,19 @@ class PictureQueueTest {
         private val madeAt = HashMap<Int, Long>()
         val shown = ArrayList<Int>()
         val ages = ArrayList<Long>()
-        val queue = PictureQueue({ data -> later(wifiMs / 2) { repeat(data.size / 8) { phoneAsked() } } }, ::carGets, { wifiMs.toInt() }, { now })
+        val queue = PictureQueue({ data -> overWifi(0) { repeat(data.size / 8) { phoneAsked() } } }, ::carGets, { wifiMs.toInt() }, { now })
+
+        private val random = kotlin.random.Random(7)
+        private val lastAt = LongArray(2)
+        /** Real Wi-Fi is uneven, but nothing overtakes what was sent before. */
+        private fun overWifi(way: Int, run: () -> Unit) {
+            lastAt[way] = maxOf(lastAt[way], now + wifiMs / 2 + if (jitterMs > 0) random.nextInt(-jitterMs, jitterMs + 1) else 0)
+            later(lastAt[way] - now, run)
+        }
 
         fun later(ms: Long, run: () -> Unit) { events += Event(now + ms, count++, run) }
 
-        private fun phoneSends(n: Int) = later(wifiMs / 2) { if (isAhead) queue.onPhone(picture(n)) else carGets(picture(n)) }
+        private fun phoneSends(n: Int) = overWifi(1) { if (isAhead) queue.onPhone(picture(n)) else carGets(picture(n)) }
         private fun phoneAsked() { waitingInPhone.removeFirstOrNull()?.let(::phoneSends) ?: pending++ }
         private fun phoneMakes() {
             // The real one makes no new picture while an older one still waits.
@@ -70,11 +78,23 @@ class PictureQueueTest {
 
     @Test
     fun picturesDontGetOldWhileTheCarIsSlow() {
-        for ((wifi, car) in listOf(90L to 33L, 20L to 33L, 90L to 60L, 200L to 25L)) {
+        for ((wifi, car) in listOf(90L to 33L, 20L to 33L, 90L to 60L)) {
             val drive = Drive(wifi, 60, car).run(30_000)
             println("wifi $wifi car $car: ${drive.perSecond}/s, age ${drive.ageAtTheEnd()} ms, ahead ${drive.queue.ahead}")
             assertTrue("$wifi/$car: ${drive.perSecond}", drive.perSecond >= 1_000 / car * 8 / 10)
             assertTrue("$wifi/$car: ${drive.ageAtTheEnd()}", drive.ageAtTheEnd() < wifi / 2 + 4 * car)
+        }
+    }
+
+    @Test
+    fun unevenWifiDoesNotMakeALongLine() {
+        // Like the logs of 2026-12-30: 80 ms there and back but uneven, and a computer that takes 30 pictures a second.
+        for ((wifi, car, jitter) in listOf(Triple(80L, 30L, 35), Triple(80L, 17L, 35), Triple(40L, 17L, 15), Triple(10L, 17L, 4))) {
+            val drive = Drive(wifi, 60, car, jitterMs = jitter).run(60_000)
+            val age = drive.ages.average()
+            assertTrue("$wifi/$car: ${drive.perSecond}", drive.perSecond >= 28)
+            assertTrue("$wifi/$car: $age", age < wifi / 2 + 65)
+            println("uneven wifi $wifi+-$jitter car $car: ${drive.perSecond}/s, age $age ms, ahead ${drive.queue.ahead}")
         }
     }
 

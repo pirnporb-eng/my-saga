@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1] - 2026-12-30
+
+### Changed
+- Without a cable: fewer pictures wait on the phone in the car, so the screen should follow a touch sooner. On very slow Wi-Fi it shows fewer pictures instead
+- Without a cable: the two phones keep their Wi-Fi awake with a tiny packet every 10 ms. Not tested on phones or in a car yet
+- The log says whether a phone was on a home Wi-Fi when the two phones linked
+
 ## [0.12.0] - 2026-12-30
 
 ### Added

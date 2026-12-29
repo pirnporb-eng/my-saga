@@ -9,7 +9,8 @@ import java.nio.ByteOrder
  * a whole trip to the driver's phone and back: a real log of 2026-12-30 had 90 ms and 7 pictures a second.
  * So the car phone asks ahead, keeps the next few pictures here, and answers the car itself.
  *
- * How far ahead follows the car: more when it had to wait, less when pictures only lie here getting old.
+ * How far ahead follows the car: more when it often had to wait, less when pictures only lie here getting old. A car
+ * that waits now and then is better than one that shows everything late: the driver feels the delay in every touch.
  * No picture is ever left out, because each one builds on the one before.
  *
  * A car that doesn't ask but takes what comes gets every byte untouched.
@@ -40,8 +41,9 @@ class PictureQueue(
     /** Pictures that may be on the way or lie here. */
     var ahead = START
         private set
-    private var fewestLeft = Int.MAX_VALUE
-    private var answers = 0
+    private var questions = 0
+    private var hadToWait = 0
+    private var left = 0
 
     @Synchronized
     fun onCar(data: ByteArray) {
@@ -87,13 +89,17 @@ class PictureQueue(
         val next = ready.removeFirstOrNull()
         if (next == null) {
             waiting.addLast(nowMs())
+            hadToWait++
         } else {
             toCar(next)
-            fewestLeft = minOf(fewestLeft, ready.size)
-            if (++answers >= LOOK_AFTER) {
-                ahead = maxOf(LEAST, ahead - fewestLeft)
-                lookAgain()
-            }
+            left += ready.size
+        }
+        if (++questions >= LOOK_AFTER) {
+            val tooMany = left / questions
+            if (tooMany > 0) ahead = maxOf(LEAST, ahead - tooMany) else if (hadToWait > questions / 4) ahead++
+            questions = 0
+            hadToWait = 0
+            left = 0
         }
         askAhead()
     }
@@ -116,15 +122,8 @@ class PictureQueue(
         } else {
             waiting.removeFirst()
             toCar(picture)
-            ahead = minOf(ahead + 1, most())
-            lookAgain()
         }
         askAhead()
-    }
-
-    private fun lookAgain() {
-        fewestLeft = Int.MAX_VALUE
-        answers = 0
     }
 
     /** Enough to fill the way there and back at 60 pictures a second. More would only add delay. */
@@ -180,7 +179,7 @@ class PictureQueue(
         private const val LEAST = 2
         private const val MOST = 16
         private const val PICTURE_MS = 16
-        private const val LOOK_AFTER = 20
+        private const val LOOK_AFTER = 12
         /** As long as the driver's phone waits before it says "nothing new". */
         private const val STILL_MS = 200L
         private const val BIGGEST = 8 * 1024 * 1024
