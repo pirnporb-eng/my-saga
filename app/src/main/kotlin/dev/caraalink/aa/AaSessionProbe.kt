@@ -79,9 +79,8 @@ class AaSessionProbe(
         /** SensorBatch{driving_status (13) = DrivingStatusData{status = UNRESTRICTED (0)}}, as openauto sends. */
         internal val DRIVING_UNRESTRICTED: ByteArray =
             drivingEvent(DrivingPolicy.STATUS_PARKED)
-        internal val DRIVING_MOVING: ByteArray = drivingEvent(DrivingPolicy.STATUS_MOVING)
 
-        private fun drivingEvent(status: Int): ByteArray =
+        internal fun drivingEvent(status: Int): ByteArray =
             AaProtobuf.Writer().message(13, AaProtobuf.Writer().int(1, status).build()).build()
 
         @Volatile
@@ -801,9 +800,8 @@ class AaSessionProbe(
                             if (config.preview) {
                                 channel.sendChannelSpecific(message.channelId, AaFraming.MSG_SENSOR_EVENT, DRIVING_UNRESTRICTED)
                             } else {
-                                drivingGuard = DrivingGuard(context, logger) { restricted ->
-                                    val event = if (restricted) DRIVING_MOVING else DRIVING_UNRESTRICTED
-                                    runCatching { channel.sendChannelSpecific(message.channelId, AaFraming.MSG_SENSOR_EVENT, event) }
+                                drivingGuard = DrivingGuard(context, logger) { status ->
+                                    runCatching { channel.sendChannelSpecific(message.channelId, AaFraming.MSG_SENSOR_EVENT, drivingEvent(status)) }
                                         .onFailure { logger.log("driving status send failed: $it") }
                                 }.also { it.start() }
                             }

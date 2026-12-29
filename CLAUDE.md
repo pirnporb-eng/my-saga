@@ -10,7 +10,7 @@ My Saga is an Android phone app. It shows Android Auto on the original screen of
 | | |
 |---|---|
 | Package / code namespace | `app.mysaga` / `dev.caraalink` (kept from the original project) |
-| Version | 0.10.0, versionCode 12 |
+| Version | 0.11.0, versionCode 13 |
 | Car screen | about 1024 x 600, right-hand drive, the car is the USB **host** |
 | Phone | Android 10+ (minSdk 29), target and compile SDK 34 |
 | Sound | the phone's own Bluetooth to the car, not the USB link |
@@ -97,11 +97,11 @@ By default (`phone_direct`) Android Auto leaves music on the phone, whose Blueto
 ## 4. Driving safety comes before looks and features
 
 - Never bypass or weaken `DrivingPolicy` / `DrivingGuard`.
-- No video from a new feature while the car moves. No editing while the car moves.
+- No video from a new feature while the car moves. No editing while the car moves, unless the owner's setting below is on.
 - **Unknown speed counts as moving.** Missing, old or refused GPS must lock.
 - A feature for parked use must stay locked while driving *and* when the speed disappears. Test both.
 - `DrivingPolicy` starts locked and locks again after 5 s without a speed. Never turn an unknown speed into 0 (`kmh() ?: 0`). `CarHomePage.isStanding` shows the right check.
-- "Allow typing while moving" is an existing choice of the owner, off by default. Don't extend it or add others like it.
+- "Unlock while moving" (off by default) is the owner's decision: typing, setup, long messages and moving widgets then work at any speed. It never lifts the limit for video. Don't extend it to video. YouTube (`youtube/VideoLock.kt`) only plays after 5 s of standing still.
 
 ## 5. Look and use on the car screen
 
@@ -124,7 +124,7 @@ Needs JDK 17+, Android SDK 34 (`ANDROID_HOME`), Go 1.27+ for the simulator. Grad
 
 ```bash
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest          # 139 tests
+./gradlew testDebugUnitTest          # 159 tests
 (cd simulator && go vet ./... && go test ./...)   # 4 tests at 0.10.1
 ```
 

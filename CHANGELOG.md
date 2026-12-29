@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0] - 2026-12-30
+
+### Added
+- YouTube on the car screen, only while the car stands still, with its own keyboard. A video pauses when the car moves and stays covered until you park
+- "Unlock while moving" in Settings, off at first: typing, setup, long messages and moving widgets at any speed. It never unlocks video
+
+### Changed
+- The car's Home button goes to the home page when another My Saga page is open
+- "Allow typing while moving" became "Unlock while moving"
+
+### Fixed
+- The car screen stayed black when the phone's video encoder didn't start. My Saga now tries again by itself
+- The driving lock could stay open when the GPS went quiet. An unknown speed now counts as driving
+
 ## [Car simulator 0.10.1] - 2026-12-30
 - Fixed: plugging in again more than 10 seconds after unplugging kept searching until the program was restarted. The phone app is unchanged.
 

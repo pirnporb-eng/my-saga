@@ -39,7 +39,12 @@ class CarSession(
     private var transport: CarTransport? = null
     private var config: CaptureConfig? = null
     private var lastBitRate: Int = -1
-    private var encoder: CarVideoEncoder? = null
+    private val encoders = EncoderKeeper<CarVideoEncoder>(
+        stop = { it.release() },
+        later = { delayMs, again -> main.postDelayed(again, delayMs) },
+        log = logger::log,
+    )
+    private val encoder get() = encoders.current
     private var pxc: PxcChannel? = null
     private val features = CarFeatures(context)
     private val display = CarDisplay(context, onOpenAa = { openAndroidAuto() }, onOpenMusic = { openMusic(tries = 60) })
@@ -67,6 +72,9 @@ class CarSession(
     }
 
     private var framesEncoded = 0L
+    /** Times the car fell so far behind that the picture had to wait for a new keyframe. The eye sees that as a stutter. */
+    private var framesHeldBack = 0L
+    private var timesSkipped = 0L
     private var frameRequests = 0L
     private var pendingRequests = 0
     private var waitingForKey = true
@@ -135,8 +143,7 @@ class CarSession(
         aaDecoder?.stop()
         aaDecoder = null
         android.os.Handler(android.os.Looper.getMainLooper()).post { features.stop() }
-        encoder?.release()
-        encoder = null
+        encoders.close()
         display.release()
         synchronized(frameLock) { dataStream = null; pullQueue.clear() }
     }
@@ -297,7 +304,7 @@ class CarSession(
     private fun logStats() {
         val (req, sent, enc) = statsAt
         logger.log("stats 5s: requests=${frameRequests - req} sent=${framesSent - sent} encoded=${framesEncoded - enc} " +
-            "queued=${pullQueue.size} pending=$pendingRequests | ${dev.caraalink.diagnostics.PerfStats.summary()}")
+            "queued=${pullQueue.size} pending=$pendingRequests heldBack=$framesHeldBack youtube=${display.coversAuto} paced=$timesSkipped rate=${pacedRate / 1000}k | ${dev.caraalink.diagnostics.PerfStats.summary()}")
         statsAt = Triple(frameRequests, framesSent, framesEncoded)
     }
 
@@ -403,7 +410,7 @@ class CarSession(
             heightMargin = config.heightMargin,
             onSurface = { surface ->
                 if (surface != null) {
-                    val dec = dev.caraalink.aa.AaVideoDecoder(config.resolution.width, config.resolution.height, ::carIsBusy)
+                    val dec = dev.caraalink.aa.AaVideoDecoder(config.resolution.width, config.resolution.height, ::carIsBusy, { display.coversAuto })
                     dec.start(surface)
                     aaDecoder = dec
                     myProbe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal) }
@@ -452,21 +459,33 @@ class CarSession(
             return
         }
         lastBitRate = bitRate
-        encoder?.release()
-        val enc = CarVideoEncoder(config.encodeWidth, config.encodeHeight, fps, bitRate, ::onEncodedFrame, logger::log)
+        // The car's own bit rate is the second way: some encoders may refuse the higher one.
+        val ways = listOf(bitRate, asked).distinct().map { rate -> { startEncoder(config, fps, rate) } }
+        encoders.replace(ways) { showPicture(it) }
+    }
+
+    private fun startEncoder(config: CaptureConfig, fps: Int, bitRate: Int): CarVideoEncoder {
+        val new = CarVideoEncoder(config.encodeWidth, config.encodeHeight, fps, bitRate, ::onEncodedFrame, logger::log)
         try {
-            enc.start()
+            new.start()
         } catch (e: Exception) {
-            logger.log("encoder start failed: $e")
-            return
+            new.release()
+            throw e
         }
+        return new
+    }
+
+    private fun showPicture(enc: CarVideoEncoder) {
         synchronized(frameLock) {
             codecConfig = null
             configSent = false
             pullQueue.clear()
+            pace = VideoPace(enc.bitRate)
+            pacedEncoder = enc
+            skipping = false
+            pacedRate = enc.bitRate
         }
-        encoder = enc
-        display.attach(enc.inputSurface, config.encodeWidth, config.encodeHeight)
+        display.attach(enc.inputSurface, enc.width, enc.height)
         // First point the car display exists; once per session, since every CONFIG_CAPTURE lands here.
         if (!autoLaunchedAa) {
             autoLaunchedAa = true
@@ -485,7 +504,8 @@ class CarSession(
 
     override fun onStartVideo(): Boolean {
         encoder?.requestKeyFrame()
-        return encoder != null
+        // While it is still trying, the car gets empty frames, as when the encoder stalls.
+        return encoder != null || encoders.isTrying
     }
 
     override fun onTouch(action: Int, x: Int, y: Int) {
@@ -527,6 +547,7 @@ class CarSession(
             waitingForKey = true
             pendingRequests = 0
             pullQueue.clear()
+            keepPaceLocked()
         }
         logger.log("data stream open; encoded so far=$framesEncoded, requesting keyframe")
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.STREAMING) }
@@ -546,6 +567,7 @@ class CarSession(
             // CarbitLink waits up to 200 ms for the encoder instead of answering "none",
             // so hold the request and answer when the next frame lands.
             val next = pullQueue.poll()
+            keepPaceLocked()
             if (next == null) {
                 pendingRequests++
                 scheduleStarvationCheck(stream)
@@ -571,6 +593,27 @@ class CarSession(
                 }
             }
         }, ENCODER_STALL_MS)
+    }
+
+    private var pace: VideoPace? = null
+    private var pacedEncoder: CarVideoEncoder? = null
+    private var skipping = false
+    private var pacedRate = 0
+
+    /** Caller holds [frameLock]. Tells the encoder only what changed. */
+    private fun keepPaceLocked() {
+        val pace = pace ?: return
+        val encoder = pacedEncoder ?: return
+        pace.update(pullQueue.size, display.coversAuto, android.os.SystemClock.elapsedRealtime())
+        if (pace.isSkipping != skipping) {
+            skipping = pace.isSkipping
+            if (skipping) timesSkipped++ else display.redraw() // the last picture may have been left out
+            encoder.skipPictures(skipping)
+        }
+        if (pace.bitRate != pacedRate) {
+            pacedRate = pace.bitRate
+            encoder.setBitRate(pacedRate)
+        }
     }
 
     /** Caller holds [frameLock]. Codec config always precedes the first frame. */
@@ -611,18 +654,22 @@ class CarSession(
                 if (pendingRequests > 0) {
                     pendingRequests--
                     sendFrameLocked(stream, data)
+                    keepPaceLocked()
                     return
                 }
-                if (pullQueue.size >= MAX_PULL_QUEUE) {
+                if (pullQueue.size >= pullRoom(display.coversAuto)) {
+                    framesHeldBack++
                     // Every later P-frame references this dropped one, so hold them all until a keyframe.
                     if (!isKey) { waitingForKey = true; encoder?.requestKeyFrame(); return }
                     dev.caraalink.diagnostics.PerfStats.mirrorFramesDropped += pullQueue.size
                     pullQueue.clear()
                 }
                 pullQueue.add(data)
+                keepPaceLocked()
                 return
             }
-            if (stream.backlogAgeMs() > MAX_PUSH_LAG_MS) {
+            if (stream.backlogAgeMs() > pushLagMs(display.coversAuto)) {
+                framesHeldBack++
                 if (!isKey) { waitingForKey = true; encoder?.requestKeyFrame(); return }
                 stream.clearBacklog()
             }
@@ -641,6 +688,13 @@ class CarSession(
         private const val ENCODER_STALL_MS = 200L
         /** A frame queued longer than this means the car fell behind: skip ahead to a fresh keyframe. */
         private const val MAX_PUSH_LAG_MS = 150L
+        /** A video may be a little late, as nobody steers it by touch. Waiting out a short hiccup beats a frozen picture. */
+        private const val VIDEO_PULL_QUEUE = 24
+        private const val VIDEO_PUSH_LAG_MS = 600L
+
+        internal fun pullRoom(isVideo: Boolean) = if (isVideo) VIDEO_PULL_QUEUE else MAX_PULL_QUEUE
+        internal fun pushLagMs(isVideo: Boolean) = if (isVideo) VIDEO_PUSH_LAG_MS else MAX_PUSH_LAG_MS
+
         private const val AA_WATCHDOG_CHECK_MS = 5_000L
         private const val AA_WATCHDOG_STALL_MS = 10_000L
         private const val AA_WATCHDOG_STARTUP_MS = 60_000L

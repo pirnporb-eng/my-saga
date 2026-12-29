@@ -64,9 +64,9 @@ object AppSettings {
     fun setAutoStartDevice(context: Context, device: RememberedCar?) = prefs(context).edit()
         .putString("auto_start_bt_name", device?.name).putString("auto_start_bt_address", device?.address).apply()
 
-    /** Off by default: when on, Android Auto is always told the car is parked, so typing works at any speed. */
-    fun allowTypingWhileMoving(context: Context): Boolean = prefs(context).getBoolean("allow_typing_moving", false)
-    fun setAllowTypingWhileMoving(context: Context, value: Boolean) =
+    /** Off by default: when on, typing, setup, long messages and moving widgets work at any speed. Video stays locked. */
+    fun unlockWhileMoving(context: Context): Boolean = prefs(context).getBoolean("allow_typing_moving", false)
+    fun setUnlockWhileMoving(context: Context, value: Boolean) =
         prefs(context).edit().putBoolean("allow_typing_moving", value).apply()
 
     /** Off by default: the car starts on the home screen, with Android Auto getting ready behind it. */

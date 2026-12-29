@@ -14,6 +14,8 @@ class NewestFrameGate(
     private val show: (frame: Int) -> Unit,
     private val skip: (frame: Int) -> Unit,
     private val nowMs: () -> Long,
+    /** Something covers the picture. The newest frame is kept, so it is there at once when the cover goes away. */
+    private val isCovered: () -> Boolean = { false },
 ) {
     private var waiting: Int? = null
     private var waitingSince = 0L
@@ -29,6 +31,7 @@ class NewestFrameGate(
     /** Shows the waiting frame if the car is ready. Returns true when it still has to wait. */
     fun retry(): Boolean {
         val frame = waiting ?: return false
+        if (isCovered()) return true
         // Never hold the picture for long: if the car stopped asking, the old recovery code has to see new frames.
         if (carIsBusy() && nowMs() - waitingSince < MAX_WAIT_MS) return true
         waiting = null

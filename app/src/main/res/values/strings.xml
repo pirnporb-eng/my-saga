@@ -158,11 +158,11 @@
     <string name="songs_ask">Android calls this notification access. My Saga uses it only to see the song that is playing, and doesn\'t read your notifications.\n\nOn the next screen, turn on My Saga.\n\nIf Android says it\'s a restricted setting, tap App info here, then ⋮ and Allow restricted settings, and try again.</string>
     <string name="songs_continue">Continue</string>
     <string name="songs_app_info">App info</string>
-    <string name="settings_typing">Allow typing while moving</string>
-    <string name="settings_typing_on">On: the keyboard works at any speed</string>
-    <string name="settings_typing_off">Off: typing unlocks when the car stops</string>
-    <string name="settings_typing_ask_title">Allow typing while moving?</string>
-    <string name="settings_typing_ask_body">Android Auto locks the keyboard while the car moves so your eyes stay on the road. With this on, you can type at any speed. Only type when it\'s safe, or let a passenger do it.</string>
+    <string name="settings_typing">Unlock while moving</string>
+    <string name="settings_typing_on">On: typing, setup, long messages and moving widgets work at any speed. Video stays locked</string>
+    <string name="settings_typing_off">Off: these unlock when the car stops</string>
+    <string name="settings_typing_ask_title">Unlock while moving?</string>
+    <string name="settings_typing_ask_body">Typing, setup, long messages and moving widgets are locked while the car moves, so your eyes stay on the road. With this on, they work at any speed. Let a passenger use them while you drive. Video stays locked until the car stops.</string>
     <string name="settings_typing_allow">Allow</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>

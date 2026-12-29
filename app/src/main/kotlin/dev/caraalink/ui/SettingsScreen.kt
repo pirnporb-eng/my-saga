@@ -128,11 +128,11 @@ private fun BestPictureRow(shape: Shape) {
     )
 }
 
-/** Off by default. Turning it on asks once, because it lifts Android Auto's typing lock while moving. */
+/** Off by default. Turning it on asks once, because it lifts every lock while moving except the one for video. */
 @Composable
 private fun TypingRow(shape: Shape) {
     val context = LocalContext.current
-    var allowed by remember { mutableStateOf(AppSettings.allowTypingWhileMoving(context)) }
+    var allowed by remember { mutableStateOf(AppSettings.unlockWhileMoving(context)) }
     var asking by remember { mutableStateOf(false) }
     GroupRow(
         shape,
@@ -142,7 +142,7 @@ private fun TypingRow(shape: Shape) {
         trailing = { CheckSwitch(allowed) },
         onClick = {
             if (allowed) {
-                AppSettings.setAllowTypingWhileMoving(context, false)
+                AppSettings.setUnlockWhileMoving(context, false)
                 allowed = false
             } else {
                 asking = true
@@ -156,7 +156,7 @@ private fun TypingRow(shape: Shape) {
             text = { Text(stringResource(R.string.settings_typing_ask_body)) },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = {
-                    AppSettings.setAllowTypingWhileMoving(context, true)
+                    AppSettings.setUnlockWhileMoving(context, true)
                     allowed = true
                     asking = false
                 }) { Text(stringResource(R.string.settings_typing_allow)) }

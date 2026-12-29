@@ -27,6 +27,8 @@ class AaVideoDecoder(
     private val height: Int,
     /** True while the car still has an earlier frame to take; see [NewestFrameGate]. */
     private val carIsBusy: () -> Boolean = { false },
+    /** True while a YouTube video covers Android Auto. Drawing it too would take pictures away from the video. */
+    private val isCovered: () -> Boolean = { false },
 ) {
 
     private var codec: MediaCodec? = null
@@ -55,10 +57,11 @@ class AaVideoDecoder(
                 runCatching { c.releaseOutputBuffer(index, false) }
             },
             nowMs = android.os.SystemClock::uptimeMillis,
+            isCovered = isCovered,
         )
         val retry = object : Runnable {
             override fun run() {
-                if (gate.retry()) handler.postDelayed(this, GATE_RETRY_MS)
+                if (gate.retry()) handler.postDelayed(this, if (isCovered()) COVERED_RETRY_MS else GATE_RETRY_MS)
             }
         }
         // Async mode shows each frame as soon as it's decoded, instead of when the next frame is fed in.
@@ -117,5 +120,6 @@ class AaVideoDecoder(
     private companion object {
         const val TAG = "AaVideoDecoder"
         const val GATE_RETRY_MS = 4L
+        const val COVERED_RETRY_MS = 50L
     }
 }

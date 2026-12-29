@@ -140,11 +140,11 @@
     <string name="songs_ask">يسمي أندرويد هذا الوصول إلى الإشعارات. يستخدمه My Saga فقط لمعرفة الأغنية التي تعمل، ولا يقرأ إشعاراتك.\n\nفي الشاشة التالية، فعّل My Saga.\n\nإذا قال أندرويد إن الإعداد مقيّد، اضغط معلومات التطبيق هنا، ثم ⋮ ثم السماح بالإعدادات المقيّدة، وحاول مرة أخرى.</string>
     <string name="songs_continue">متابعة</string>
     <string name="songs_app_info">معلومات التطبيق</string>
-    <string name="settings_typing">السماح بالكتابة أثناء الحركة</string>
-    <string name="settings_typing_on">مفعّل: لوحة المفاتيح تعمل بأي سرعة</string>
-    <string name="settings_typing_off">متوقف: تفتح الكتابة عند توقف السيارة</string>
-    <string name="settings_typing_ask_title">السماح بالكتابة أثناء الحركة؟</string>
-    <string name="settings_typing_ask_body">يقفل Android Auto لوحة المفاتيح أثناء حركة السيارة لتبقى عيناك على الطريق. عند التفعيل يمكنك الكتابة بأي سرعة. اكتب فقط عندما يكون ذلك آمنًا، أو اترك الراكب يكتب.</string>
+    <string name="settings_typing">إلغاء القفل أثناء الحركة</string>
+    <string name="settings_typing_on">مفعّل: الكتابة والإعداد والرسائل الطويلة وتحريك الأدوات تعمل بأي سرعة. يبقى الفيديو مقفلًا</string>
+    <string name="settings_typing_off">متوقف: تُفتح هذه عند توقف السيارة</string>
+    <string name="settings_typing_ask_title">إلغاء القفل أثناء الحركة؟</string>
+    <string name="settings_typing_ask_body">تُقفل الكتابة والإعداد والرسائل الطويلة وتحريك الأدوات أثناء حركة السيارة لتبقى عيناك على الطريق. عند التفعيل تعمل بأي سرعة. اترك الراكب يستخدمها أثناء القيادة. يبقى الفيديو مقفلًا حتى تتوقف السيارة.</string>
     <string name="settings_typing_allow">سماح</string>
     <string name="cancel">إلغاء</string>
     <string name="save">حفظ</string>

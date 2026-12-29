@@ -15,6 +15,7 @@ This is a modified version of [Saga Auto](https://github.com/moatazgalaleldin/Sa
 - In-app updates from GitHub releases
 - Home pages with widgets that can be moved (`home/HomeBoard.kt`)
 - A car simulator for Windows (`simulator/`)
+- YouTube's website on the car screen, only while parked (`youtube/`)
 
 ## Setup
 

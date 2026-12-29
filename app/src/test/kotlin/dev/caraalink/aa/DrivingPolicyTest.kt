@@ -1,5 +1,6 @@
 package dev.caraalink.aa
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,6 +84,13 @@ class DrivingPolicyTest {
         assertTrue(p.restricted)
         p.onSpeed(0f, 65_000)
         assertFalse(p.restricted)
+    }
+
+    @Test
+    fun theSettingUnlocksAllButVideo() {
+        assertEquals(DrivingPolicy.STATUS_MOVING, DrivingPolicy.status(restricted = true, unlocked = false))
+        assertEquals(DrivingPolicy.STATUS_NO_VIDEO, DrivingPolicy.status(restricted = true, unlocked = true))
+        assertEquals(DrivingPolicy.STATUS_PARKED, DrivingPolicy.status(restricted = false, unlocked = true))
     }
 
     /** One fix a second, like a real GPS. */

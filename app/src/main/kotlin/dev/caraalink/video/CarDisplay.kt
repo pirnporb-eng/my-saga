@@ -31,7 +31,7 @@ class CarDisplay(
     private val logger = DiagnosticLogger(context, "car-display")
     private val gps = GpsSpeed(context)
     private var carDisplay: VirtualDisplay? = null
-    private var window: CarWindow? = null
+    @Volatile private var window: CarWindow? = null
     /** Remembered when the window has to be made again. */
     private var homeWasOpen: Boolean? = null
     @Volatile var mode = Mode.STATUS
@@ -140,10 +140,19 @@ class CarDisplay(
         onOpenMusic()
     }
 
+    /** Something else covers all of Android Auto. */
+    val coversAuto get() = window?.home?.coversAuto == true
+
     /** The car's own Home and Back buttons. False when there is no home screen to show. */
     fun homeKey(back: Boolean): Boolean {
         val home = window?.home ?: return false
-        main.post { if (back && home.isOpen) openAuto() else home.open(animate = true) }
+        main.post {
+            when {
+                !home.isOpen -> home.open(animate = true)
+                !back -> home.goHome()
+                !home.goBack() -> openAuto()
+            }
+        }
         return true
     }
 

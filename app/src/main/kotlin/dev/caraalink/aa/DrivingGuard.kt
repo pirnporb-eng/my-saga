@@ -19,14 +19,14 @@ import dev.caraalink.settings.AppSettings
 class DrivingGuard(
     private val context: Context,
     private val logger: DiagnosticLogger,
-    private val onChange: (restricted: Boolean) -> Unit,
+    private val onChange: (status: Int) -> Unit,
 ) {
     private val thread = HandlerThread("driving-guard").apply { start() }
     private val handler = Handler(thread.looper)
     private val locations = context.getSystemService(LocationManager::class.java)
     private val policy = DrivingPolicy(allowed())
     private var listening = false
-    private var sent: Boolean? = null
+    private var sent: Int? = null
 
     // Android 10 still calls the older methods, and a lambda would leave them out.
     private val listener = object : LocationListener {
@@ -88,11 +88,15 @@ class DrivingGuard(
 
     private fun publish() {
         // The owner's own choice in Settings; read every tick so switching it applies within seconds.
-        val restricted = policy.restricted && !AppSettings.allowTypingWhileMoving(context)
-        if (restricted == sent) return
-        sent = restricted
-        logger.log("driving: ${if (restricted) "moving or unknown -- typing locked" else "parked"}")
-        onChange(restricted)
+        val status = DrivingPolicy.status(policy.restricted, AppSettings.unlockWhileMoving(context))
+        if (status == sent) return
+        sent = status
+        logger.log("driving: " + when (status) {
+            DrivingPolicy.STATUS_PARKED -> "parked"
+            DrivingPolicy.STATUS_NO_VIDEO -> "moving or unknown -- only video locked"
+            else -> "moving or unknown -- typing locked"
+        })
+        onChange(status)
     }
 
     private companion object {

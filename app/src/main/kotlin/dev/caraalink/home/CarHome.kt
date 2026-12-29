@@ -26,9 +26,10 @@ import dev.caraalink.radio.RadioPage
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.video.AaCarView
 import dev.caraalink.weather.WeatherNow
+import dev.caraalink.youtube.YouTubePage
 
 /**
- * The home screen on the car's display: a dock and four pages. It lies on top of Android Auto,
+ * The home screen on the car's display: a dock and five pages. It lies on top of Android Auto,
  * which keeps running below, so going back to it is instant.
  */
 class CarHome(context: Context, private val openAuto: () -> Unit, private val openMusic: () -> Unit) : FrameLayout(context), Choreographer.FrameCallback {
@@ -41,6 +42,9 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
     private val music = PhoneMusic(context)
     private val drive: DrivePage
     private val radio: RadioPage
+    private val youtube: YouTubePage
+    private val pages = LinearLayout(context) // the dock and the pages
+    private var stage: View? = null // a video over the whole screen
     private val settings: CarSettingsPage
     private val status: PhoneStatus
 
@@ -49,13 +53,14 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
     private var moving = false
     private var lastFrame = 0L
 
-    var isOpen = false
+    @Volatile var isOpen = false
         private set
 
     init {
         Fonts.load(context)
         home = makeHome()
         radio = RadioPage(context)
+        youtube = YouTubePage(context, ::showStage)
         drive = DrivePage(context)
         settings = CarSettingsPage(context)
         status = PhoneStatus(context)
@@ -64,11 +69,14 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
         pager.addPage(homePlace)
         pager.addPage(drive)
         pager.addPage(radio)
+        pager.addPage(youtube)
+        youtube.setLayerType(LAYER_TYPE_NONE, null) // a video changes all the time, so a kept picture of it only costs
         pager.addPage(settings)
         val dock = Dock(context, listOf(
             DockButton("Home", R.drawable.tile_home, HOME) { goTo(HOME) },
             DockButton("Speedometer", R.drawable.tile_speed, DRIVE) { goTo(DRIVE) },
             DockButton("Radio", R.drawable.tile_radio, RADIO) { goTo(RADIO) },
+            DockButton("YouTube", R.drawable.tile_youtube, YOUTUBE) { goTo(YOUTUBE) },
             DockButton("Android Auto", R.drawable.tile_auto, null) { openAuto() },
             DockButton("Settings", R.drawable.tile_settings, SETTINGS) { goTo(SETTINGS) },
         ))
@@ -78,10 +86,11 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
         setBackgroundResource(Theme.current.wallpaper)
         isClickable = true // touches must not fall through to Android Auto
         val gap = context.dp(24)
-        addView(LinearLayout(context).apply {
+        pages.apply {
             addView(dock, LinearLayout.LayoutParams(context.dp(92), MATCH_PARENT).apply { setMargins(gap, gap, 0, gap) })
             addView(pager, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-        }, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
+        addView(pages, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         addView(status, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
             setMargins(0, context.dp(26), context.dp(34), 0)
         })
@@ -91,13 +100,19 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
     private val clock = Handler(Looper.getMainLooper())
     private val everySecond = object : Runnable {
         override fun run() {
-            WeatherNow.refresh(context)
-            home.refresh()
-            drive.refresh()
-            radio.refresh()
+            // Work for pages that can't be seen would make a playing video miss pictures.
+            if (!youtube.isPlayable) refreshPages()
+            youtube.refresh(inFront = pager.page == YOUTUBE)
             status.refresh()
             clock.postDelayed(this, 1_000)
         }
+    }
+
+    private fun refreshPages() {
+        WeatherNow.refresh(context)
+        home.refresh()
+        drive.refresh()
+        radio.refresh()
     }
 
     private fun makeHome() = CarHomePage(
@@ -108,8 +123,28 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
 
     private fun goTo(page: Int) {
         home.stopEditing()
+        if (page != YOUTUBE && youtube.isPlayable) refreshPages()
         pager.goTo(page)
+        youtube.refresh(inFront = page == YOUTUBE)
     }
+
+    private fun showStage(view: View?) {
+        stage?.let(::removeView)
+        stage = view
+        if (view != null) addView(view, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        // The video covers everything, so the phone doesn't have to draw what is below it.
+        pages.visibility = if (view != null) INVISIBLE else VISIBLE
+        status.visibility = pages.visibility
+    }
+
+    /** YouTube is on the screen, so Android Auto below it can't be seen. */
+    val coversAuto get() = isOpen && youtube.isPlayable
+
+    /** The car's Home button while this is open already. */
+    fun goHome() = goTo(HOME)
+
+    /** The car's Back button. False when there is nothing to go back to. */
+    fun goBack(): Boolean = pager.page == YOUTUBE && youtube.goBack()
 
     private fun changeHome(look: HomeLook) {
         home.stopEditing()
@@ -167,6 +202,7 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
         if (!isOpen) return
         isOpen = false
         home.stopEditing()
+        youtube.leave()
         clock.removeCallbacks(everySecond)
         moveTo(0f)
     }
@@ -213,12 +249,14 @@ class CarHome(context: Context, private val openAuto: () -> Unit, private val op
         super.onDetachedFromWindow()
         stopMoving()
         clock.removeCallbacks(everySecond)
+        youtube.destroy()
     }
 
     private companion object {
         const val HOME = 0
         const val DRIVE = 1
         const val RADIO = 2
-        const val SETTINGS = 3
+        const val YOUTUBE = 3
+        const val SETTINGS = 4
     }
 }

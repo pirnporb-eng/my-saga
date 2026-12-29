@@ -27,6 +27,7 @@ import dev.caraalink.radio.Station
 import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
 import dev.caraalink.weather.WeatherNow
+import dev.caraalink.youtube.YouTubeSite
 
 /**
  * Debug builds only: shows on the phone what the car would show, through the same [CarDisplay], and passes
@@ -44,6 +45,7 @@ class CarPreviewActivity : Activity() {
         super.onCreate(savedInstanceState)
         CarScreenInfo.update(carWidth, carHeight, 0)
         intent.getStringExtra("weather")?.let { WeatherNow.site = it }
+        intent.getStringExtra("youtube")?.let { YouTubeSite.home = it }
         PretendDrive.start(this) // it stands still, so the widgets can be moved
         playPretendSong()
         car = CarDisplay(this, onOpenAa = ::showAuto)

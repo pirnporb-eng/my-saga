@@ -31,7 +31,7 @@ class AaSessionProbeTest {
     // 27 = no video, no keyboard, no setup, short messages; voice stays allowed.
     @Test
     fun `driving status event locks typing while moving`() {
-        assertArrayEquals(byteArrayOf(0x6A, 0x02, 0x08, 0x1B), AaSessionProbe.DRIVING_MOVING)
+        assertArrayEquals(byteArrayOf(0x6A, 0x02, 0x08, 0x1B), AaSessionProbe.drivingEvent(DrivingPolicy.STATUS_MOVING))
     }
 
     // A stuck head unit server accepts and never answers; retrying only kept the driver on "Starting".

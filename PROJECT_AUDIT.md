@@ -11,7 +11,7 @@ How sure each statement is:
 
 Paths without a prefix are below `app/src/main/kotlin/dev/caraalink/`.
 
-> **Update:** S1 and S2 were changed after this audit, on the branch `develop` (139 Kotlin tests pass). They still need a try in the simulator and on a real drive. The text below describes the code before that change.
+> **Update:** S1, S2 and S3 were changed after this audit, on the branch `develop` (140 Kotlin tests pass). The owner decided S3: the setting is now "Unlock while moving" and unlocks everything except video. They still need a try in the simulator and on a real drive. R1 (no picture after a failed encoder start) and most of R2 are fixed in 0.11.0 (`link/EncoderKeeper.kt`), tested with an encoder that fails on purpose. The text below describes the code before these changes.
 
 ## Summary
 

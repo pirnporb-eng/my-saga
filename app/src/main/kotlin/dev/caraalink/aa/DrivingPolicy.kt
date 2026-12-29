@@ -54,6 +54,14 @@ class DrivingPolicy(private var locationAllowed: Boolean) {
 
         /** DrivingStatus flags: 1 no video, 2 no keyboard, 8 no setup, 16 short messages. Voice (4) stays allowed. */
         const val STATUS_PARKED = 0
-        const val STATUS_MOVING = 1 or 2 or 8 or 16
+        const val STATUS_NO_VIDEO = 1
+        const val STATUS_MOVING = STATUS_NO_VIDEO or 2 or 8 or 16
+
+        /** What Android Auto is told. The driver's setting [unlocked] never lifts the limit for video. */
+        fun status(restricted: Boolean, unlocked: Boolean) = when {
+            !restricted -> STATUS_PARKED
+            unlocked -> STATUS_NO_VIDEO
+            else -> STATUS_MOVING
+        }
     }
 }

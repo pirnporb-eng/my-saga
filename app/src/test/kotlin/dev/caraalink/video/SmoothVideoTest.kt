@@ -38,6 +38,16 @@ class SmoothVideoTest {
         assertEquals(30, shown.size + skipped.size + if (gate.retry()) 1 else 0)
     }
 
+    @Test fun `below a video nothing is drawn, and the newest frame is there when it goes away`() {
+        var covered = true
+        val gate = NewestFrameGate({ false }, { shown += it }, { skipped += it }, { now }, { covered })
+        for (i in 1..30) { gate.onFrame(i); now += 16 }
+        assertTrue(shown.isEmpty())
+        covered = false
+        assertFalse(gate.retry())
+        assertEquals(listOf(30), shown)
+    }
+
     @Test fun `automatic smoothness follows what the car asks for`() {
         assertEquals(60, AppSettings.frameRateFor("auto", carWantFps = 0))
         assertEquals(60, AppSettings.frameRateFor("auto", carWantFps = 60))

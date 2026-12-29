@@ -18,13 +18,14 @@ class CarVideoEncoder(
     val width: Int,
     val height: Int,
     private val fps: Int,
-    private val bitRate: Int,
+    val bitRate: Int,
     private val onFrame: (data: ByteArray, isConfig: Boolean, isKey: Boolean) -> Unit,
     /** The session log file; some phones (vivo) cut off the app's logcat seconds after launch. */
     private val log: (String) -> Unit,
 ) {
-    private val thread = HandlerThread("CarVideoEncoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
+    // Before the thread, which would keep running if the phone has no encoder free.
     private val codec: MediaCodec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+    private val thread = HandlerThread("CarVideoEncoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
     lateinit var inputSurface: Surface
         private set
     @Volatile private var released = false
@@ -102,6 +103,17 @@ class CarVideoEncoder(
     fun requestKeyFrame() {
         if (released) return
         runCatching { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
+    }
+
+    /** While true, new pictures are left out before they are encoded, so the video sent to the car has no gaps. */
+    fun skipPictures(skip: Boolean) = set(MediaCodec.PARAMETER_KEY_SUSPEND, if (skip) 1 else 0)
+
+    fun setBitRate(bitsPerSecond: Int) = set(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitsPerSecond)
+
+    private fun set(what: String, value: Int) {
+        if (released) return
+        runCatching { codec.setParameters(Bundle().apply { putInt(what, value) }) }
+            .onFailure { log("encoder refused $what=$value: $it") }
     }
 
     fun release() {

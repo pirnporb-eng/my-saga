@@ -79,7 +79,7 @@ class CarHomePage(
 
     /** Called every second while the page can be seen. */
     fun refresh() {
-        if (board.editing && !isStanding(GpsSpeed.kmh())) stopEditing()
+        if (board.editing && !AppSettings.unlockWhileMoving(context) && !isStanding(GpsSpeed.kmh())) stopEditing()
         board.refresh()
     }
 
@@ -114,10 +114,10 @@ class CarHomePage(
         onPress(press)
     }
 
-    /** Only while the car stands still, because arranging widgets takes the eyes off the road. */
+    /** Only while the car stands still, because arranging widgets takes the eyes off the road. The driver can lift this in Settings. */
     private fun mayEdit(): Boolean {
         val kmh = GpsSpeed.kmh()
-        if (isStanding(kmh)) return true
+        if (isStanding(kmh) || AppSettings.unlockWhileMoving(context)) return true
         buttons.visibility = GONE
         say(if (kmh == null) "Waiting for GPS" else "Stop the car first")
         return false
