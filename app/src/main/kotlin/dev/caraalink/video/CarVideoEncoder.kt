@@ -28,6 +28,7 @@ class CarVideoEncoder(
     lateinit var inputSurface: Surface
         private set
     @Volatile private var released = false
+    private val codecLock = Any()
 
     fun start() {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
@@ -48,18 +49,13 @@ class CarVideoEncoder(
             override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {}
 
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
-                if (released) return
                 try {
-                    val buf = codec.getOutputBuffer(index)
-                    if (buf != null && info.size > 0) {
-                        val bytes = ByteArray(info.size)
-                        buf.position(info.offset)
-                        buf.get(bytes)
+                    val bytes = take(codec, index, info)
+                    if (bytes != null) {
                         val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                         val isKey = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                         onFrame(bytes, isConfig, isKey)
                     }
-                    codec.releaseOutputBuffer(index, false)
                 } catch (e: IllegalStateException) {
                     if (!released) log("encoder output failed: $e")
                 }
@@ -90,16 +86,31 @@ class CarVideoEncoder(
         log("encoder started: ${codec.name} ${width}x$height ${fps}fps ${bitRate}bps")
     }
 
+    /** Copies one frame. Stopping the encoder meanwhile would pull the memory away and crash the app, so that waits. */
+    private fun take(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo): ByteArray? = synchronized(codecLock) {
+        if (released) return null
+        val buffer = codec.getOutputBuffer(index)
+        val bytes = if (buffer != null && info.size > 0) ByteArray(info.size) else null
+        if (bytes != null) {
+            buffer!!.position(info.offset)
+            buffer.get(bytes)
+        }
+        codec.releaseOutputBuffer(index, false)
+        bytes
+    }
+
     fun requestKeyFrame() {
         if (released) return
         runCatching { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
     }
 
     fun release() {
-        if (released) return
-        released = true
-        runCatching { codec.stop() }
-        runCatching { codec.release() }
+        synchronized(codecLock) {
+            if (released) return
+            released = true
+            runCatching { codec.stop() }
+            runCatching { codec.release() }
+        }
         runCatching { inputSurface.release() }
         thread.quitSafely()
     }

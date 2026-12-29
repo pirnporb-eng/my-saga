@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import dev.caraalink.computer.PretendDrive
 import dev.caraalink.drive.TripMeter
 import kotlin.math.roundToInt
 
@@ -22,8 +23,9 @@ class GpsSpeed(private val context: Context) {
     // Android 10 still calls the older methods, and a lambda would leave them out.
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            if (location.hasSpeed()) update(location.speed)
             if (location.hasAccuracy() && location.accuracy <= GOOD_METRES) lastPlace = location
+            if (PretendDrive.speed != null) return
+            if (location.hasSpeed()) update(location.speed)
             TripMeter.heard(context, location)
         }
         override fun onProviderEnabled(provider: String) {}
@@ -40,13 +42,30 @@ class GpsSpeed(private val context: Context) {
         }
     }
 
+    /** In a test the speed comes from the computer, once a second like a real GPS. */
+    private val pretend = object : Runnable {
+        override fun run() {
+            val speed = PretendDrive.speed ?: return
+            update(speed)
+            TripMeter.heard(context, Location("test").apply {
+                this.speed = speed
+                accuracy = 5f
+                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+            })
+            main.postDelayed(this, 1_000)
+        }
+    }
+
     fun start() {
         main.removeCallbacks(listen)
+        main.removeCallbacks(pretend)
         main.post(listen)
+        main.post(pretend)
     }
 
     fun stop() {
         main.removeCallbacks(listen)
+        main.removeCallbacks(pretend)
         main.post {
             if (listening) {
                 locations.removeUpdates(listener)

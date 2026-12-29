@@ -29,6 +29,8 @@ import dev.caraalink.parked.Parked
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.computer.ComputerLink
+import dev.caraalink.computer.PretendDrive
 import dev.caraalink.diagnostics.AdbHandshakeProbe
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.link.QdTransport
@@ -162,6 +164,7 @@ class UsbLinkForegroundService : Service() {
                     ?: AppSettings.wirelessCar(this)
                 beginWireless(target, patient = intent.getBooleanExtra(EXTRA_PATIENT, false))
             }
+            ACTION_START_COMPUTER -> beginComputer()
             ACTION_APP_VISIBLE -> {
                 // Only upgrades a running link; a service started for nothing goes away again.
                 if (ConnectionStateHolder.snapshot.link != CarLink.NONE) startForegroundWithMic() else stopSelf()
@@ -183,8 +186,9 @@ class UsbLinkForegroundService : Service() {
         }
         Log.i(TAG, "handleStart: ${intent.action} with accessory=${accessory.manufacturer}/${accessory.model}")
         pendingAccessory = accessory
-        // The cable wins: drop any wireless search before the cable session starts.
+        // The cable wins: drop any wireless search or test before the cable session starts.
         closeWireless(disconnect = true)
+        closeComputer()
         detachStopRunnable?.let { handler.removeCallbacks(it) }
         detachStopRunnable = null
         // A fresh connect request from outside (user action, accessory
@@ -238,7 +242,7 @@ class UsbLinkForegroundService : Service() {
     private fun beginSession(accessory: UsbAccessory) {
         // Stop a wireless session while link is still WIRELESS, so its ERROR can't stop the service.
         // It keeps Android Auto running, and the cable session attaches to it (openAndroidAuto).
-        if (ConnectionStateHolder.snapshot.link == CarLink.WIRELESS) {
+        if (ConnectionStateHolder.snapshot.link in setOf(CarLink.WIRELESS, CarLink.COMPUTER)) {
             session?.stop()
             session = null
         }
@@ -285,6 +289,8 @@ class UsbLinkForegroundService : Service() {
 
     override fun onDestroy() {
         locationAllowed = false
+        val wasTest = PretendDrive.speed != null
+        closeComputer()
         closeWireless(disconnect = true)
         session?.stop()
         session = null
@@ -298,7 +304,7 @@ class UsbLinkForegroundService : Service() {
         releaseWakeLock()
         if (hadCar) {
             dev.caraalink.aa.AndroidAutoServer.remindToStop(applicationContext)
-            Parked.driveEnded(applicationContext)
+            if (wasTest) Parked.driveEnded(applicationContext, placeNow()) else Parked.driveEnded(applicationContext)
         }
         super.onDestroy()
     }
@@ -355,13 +361,95 @@ class UsbLinkForegroundService : Service() {
     private fun hasFineLocation() =
         checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
+    // --- a test with the car simulator on a computer ---
+
+    private var computerLink: ComputerLink? = null
+    private val computerWaitsTooLong = Runnable { stopSelfCleanly() }
+
+    private fun beginComputer() {
+        startForegroundWithMic()
+        if (ConnectionStateHolder.snapshot.link != CarLink.NONE) return // the real car, or already waiting
+        stopping = false
+        acquireWakeLock()
+        val link = ComputerLink(this, DiagnosticLogger(this, "computer"), computerListener)
+        try {
+            link.open()
+        } catch (e: java.io.IOException) {
+            Log.w(TAG, "computer: can't open the port", e)
+            stopSelfCleanly()
+            return
+        }
+        computerLink = link
+        PretendDrive.start(this)
+        ConnectionStateHolder.update { it.copy(link = CarLink.COMPUTER, phase = ConnectionPhase.DISCONNECTED, computerCode = link.code) }
+        handler.postDelayed(computerWaitsTooLong, COMPUTER_WAIT_MS)
+    }
+
+    private val computerListener = object : ComputerLink.Listener {
+        override fun onComputer(address: java.net.InetAddress) {
+            // The computer connects as soon as it hears OK, so wait here until the ports are open.
+            val ready = java.util.concurrent.CountDownLatch(1)
+            handler.post {
+                if (computerLink != null) {
+                    handler.removeCallbacks(computerWaitsTooLong)
+                    session?.stop()
+                    lateinit var s: CarSession
+                    s = CarSession(this@UsbLinkForegroundService, null, computer = address) { handler.post { if (session === s) waitForComputer() } }
+                    session = s
+                    s.startWireless()
+                }
+                ready.countDown()
+            }
+            ready.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        }
+
+        override fun onUnplug() {
+            handler.post { stopSelfCleanly() }
+        }
+
+        override fun onComputerGone() {
+            handler.post { if (computerLink != null) session?.stop() }
+        }
+
+        override fun onTooManyWrongCodes() {
+            handler.post { stopSelfCleanly() }
+        }
+    }
+
+    /** The program on the computer was closed. It can come back with the same code. */
+    private fun waitForComputer() {
+        session = null
+        if (stopping || computerLink == null) return
+        PretendDrive.setKmh(0)
+        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED) }
+        handler.removeCallbacks(computerWaitsTooLong)
+        handler.postDelayed(computerWaitsTooLong, COMPUTER_WAIT_MS)
+    }
+
+    private fun closeComputer() {
+        handler.removeCallbacks(computerWaitsTooLong)
+        computerLink?.close()
+        computerLink = null
+        PretendDrive.stop(this)
+        if (ConnectionStateHolder.snapshot.computerCode != null) ConnectionStateHolder.update { it.copy(computerCode = null) }
+    }
+
+    /** The desk has no good GPS, so the test saves the phone's last known place as the parking spot. */
+    private fun placeNow(): android.location.Location? {
+        if (!hasFineLocation()) return null
+        val locations = getSystemService(android.location.LocationManager::class.java)
+        val place = locations.getProviders(true).mapNotNull { runCatching { locations.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.elapsedRealtimeNanos } ?: return null
+        return place.apply { elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos() }
+    }
+
     // --- wireless ---
 
     /** [patient] is a start from the car's Bluetooth, often well before the driver opens the screen's phone-link page. */
     private fun beginWireless(target: RememberedCar?, patient: Boolean = false) {
         // startForegroundService needs startForeground even when there turns out to be nothing to do.
         startForegroundWithMic()
-        if (target == null || ConnectionStateHolder.snapshot.link == CarLink.CABLE) {
+        if (target == null || ConnectionStateHolder.snapshot.link in setOf(CarLink.CABLE, CarLink.COMPUTER)) {
             wirelessLog.log("start wireless ignored: ${if (target == null) "no car" else "cable session active"}")
             if (session == null) stopSelfCleanly()
             return
@@ -651,6 +739,7 @@ class UsbLinkForegroundService : Service() {
         // Drivers see this on every drive, so plain words; the raw error stays in the logs.
         val carName = wirelessTarget?.name ?: snapshot.carName ?: ""
         val statusText = when {
+            snapshot.link == CarLink.COMPUTER -> getString(if (snapshot.phase == ConnectionPhase.STREAMING) R.string.computer_on_title else R.string.computer_waiting)
             snapshot.link == CarLink.WIRELESS && snapshot.wireless == WirelessPhase.RECONNECTING ->
                 getString(R.string.fgs_reconnecting_wireless, carName)
             snapshot.link == CarLink.WIRELESS && snapshot.phase == ConnectionPhase.STREAMING ->
@@ -701,11 +790,14 @@ class UsbLinkForegroundService : Service() {
 
         const val ACTION_START_SNIFFER = "dev.caraalink.service.action.START_SNIFFER"
         const val ACTION_START_ADB_PROBE = "dev.caraalink.service.action.START_ADB_PROBE"
+        const val ACTION_START_COMPUTER = "dev.caraalink.service.action.START_COMPUTER"
+        private const val COMPUTER_WAIT_MS = 15 * 60_000L
         const val ACTION_STOP = "dev.caraalink.service.action.STOP"
         const val ACTION_START_SESSION = "dev.caraalink.service.action.START_SESSION"
         /** A session that just failed stops the service; a leftover ERROR seen by a later update must not. */
         internal fun shouldStopOnError(previous: ConnectionPhase?, snapshot: ConnectionSnapshot): Boolean =
-            snapshot.phase == ConnectionPhase.ERROR && previous != ConnectionPhase.ERROR && snapshot.link != CarLink.WIRELESS
+            snapshot.phase == ConnectionPhase.ERROR && previous != ConnectionPhase.ERROR &&
+                snapshot.link != CarLink.WIRELESS && snapshot.link != CarLink.COMPUTER
 
         /** Null keeps trying: inside the mid-drive window a failed attempt goes back to scanning. */
         internal fun afterFailedAttempt(reconnectUntil: Long, now: Long): WirelessPhase? =

@@ -13,6 +13,7 @@ This is a modified version of [Saga Auto](https://github.com/moatazgalaleldin/Sa
 - USB cable only, with the wireless screens hidden
 - Up to 60 frames a second, more touch updates, and old frames are skipped instead of queued
 - In-app updates from GitHub releases
+- A car simulator for Windows (`simulator/`)
 
 ## Setup
 
@@ -24,12 +25,30 @@ You need Android 10 or newer with Android Auto, and a USB data cable. Do this wh
 
 Sound plays through the car's Bluetooth.
 
+## Trying it without a car
+
+My Saga Car Simulator is a Windows program that plays the car. The phone sends it the same picture as to a real screen, and the mouse is your finger.
+
+1. Put the phone and the computer on the same Wi-Fi.
+2. In My Saga, open **Settings**, **Test on a computer**, and tap **Start the test**.
+3. Open `My-Saga-Car-Simulator-<version>.exe` and type the code from the phone.
+
+It needs Microsoft Edge or Google Chrome. The speed slider makes My Saga think that the car drives; Android Auto still gets the phone's real GPS. The code is in `simulator/`.
+
 ## Building
 
 Needs JDK 17 or newer and Android SDK 34.
 
 ```bash
 ./gradlew assembleDebug testDebugUnitTest
+```
+
+The simulator needs Go 1.27 or newer:
+
+```bash
+cd simulator
+go run github.com/tc-hib/go-winres@latest make --arch amd64
+GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o My-Saga-Car-Simulator.exe .
 ```
 
 Release builds need a `keystore.properties` file, which is not in this repo.

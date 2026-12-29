@@ -17,7 +17,8 @@ enum class ConnectionPhase {
     ERROR,
 }
 
-enum class CarLink { NONE, CABLE, WIRELESS }
+/** COMPUTER is the car simulator, for testing without the car. */
+enum class CarLink { NONE, CABLE, WIRELESS, COMPUTER }
 
 /** Wireless progress for Home; IDLE once connected or when nothing is happening. */
 enum class WirelessPhase { IDLE, SEARCHING, CONNECTING, NOT_FOUND, FAILED, RECONNECTING, WIFI_OFF }
@@ -39,6 +40,8 @@ data class ConnectionSnapshot(
     val target: RememberedCar? = null,
     /** Android Auto's server takes connections but never answers until it is stopped and started. */
     val aaNotResponding: Boolean = false,
+    /** What to type in the car simulator, while My Saga waits for it. */
+    val computerCode: String? = null,
 )
 
 /**

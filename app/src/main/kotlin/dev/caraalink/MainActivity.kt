@@ -24,6 +24,7 @@ import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.AdvancedScreen
+import dev.caraalink.ui.ComputerScreen
 import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.NearbyCarsScreen
@@ -34,7 +35,7 @@ import dev.caraalink.ui.rememberConnection
 import dev.caraalink.update.UpdateViewModel
 import dev.caraalink.ui.theme.SagaTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED }
+enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, ADVANCED, COMPUTER }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 val back = {
                     screen = when {
                         screen == Screen.NEARBY -> nearbyFrom
-                        screen == Screen.ADVANCED -> Screen.SETTINGS
+                        screen == Screen.ADVANCED || screen == Screen.COMPUTER -> Screen.SETTINGS
                         fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
                         else -> Screen.HOME
                     }
@@ -92,7 +93,9 @@ class MainActivity : ComponentActivity() {
                         onHelp = { fromSettings = true; screen = Screen.HELP },
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
                         onAdvanced = { screen = Screen.ADVANCED },
+                        onComputer = { screen = Screen.COMPUTER },
                     )
+                    Screen.COMPUTER -> ComputerScreen(onBack = back)
                     Screen.ADVANCED -> AdvancedScreen(onBack = back)
                     Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                     Screen.ABOUT -> AboutScreen(onBack = back)

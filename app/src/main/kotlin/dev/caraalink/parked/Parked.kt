@@ -21,10 +21,10 @@ object Parked {
     private val worker = Executors.newSingleThreadExecutor()
 
     /** The cable is out. The place is the last one the GPS gave during the drive, so nothing is measured now. */
-    fun driveEnded(context: Context) {
+    fun driveEnded(context: Context, place: Location? = GpsSpeed.lastPlace) {
         if (!ParkedStore.isWanted(context)) return
         ParkedStore.forget(context)
-        val place = GpsSpeed.lastPlace ?: return
+        if (place == null) return
         val spot = spotOf(place, SystemClock.elapsedRealtime(), System.currentTimeMillis()) ?: return
         ParkedStore.save(context, spot)
         ParkedNotice.show(context, spot)

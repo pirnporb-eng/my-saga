@@ -200,12 +200,13 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
                     },
                     { shape ->
                         GroupRow(
-                            shape, painterResource(if (connection.link == CarLink.WIRELESS) R.drawable.ic_wifi else R.drawable.ic_usb),
+                            shape, painterResource(if (connection.link == CarLink.WIRELESS || connection.link == CarLink.COMPUTER) R.drawable.ic_wifi else R.drawable.ic_usb),
                             stringResource(R.string.row_car),
                             stringResource(
                                 when {
                                     !carConnected -> R.string.state_not_connected
                                     cable -> R.string.state_cable
+                                    connection.link == CarLink.COMPUTER -> R.string.computer_on_title
                                     else -> R.string.state_wireless
                                 },
                             ),
@@ -224,6 +225,8 @@ fun HomeScreen(updater: dev.caraalink.update.Updater, onOpenSettings: () -> Unit
     }
 }
 
+private fun cableOnly(connection: ConnectionSnapshot) = connection.link != CarLink.WIRELESS && connection.link != CarLink.COMPUTER
+
 /** The main and secondary actions; each state offers its own next step. The cable needs no button. */
 @Composable
 private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpenNearby: () -> Unit) {
@@ -234,7 +237,7 @@ private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpen
             MainButton(stringResource(R.string.home_stop), { stopLink(context) }, tonal = true)
             QuietButton(stringResource(R.string.home_use_another_car), onOpenNearby)
         }
-        HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) MainButton(stringResource(R.string.home_disconnect), { stopLink(context) }, tonal = true)
+        HomeState.CONNECTED -> if (!cableOnly(connection)) MainButton(stringResource(R.string.home_disconnect), { stopLink(context) }, tonal = true)
         HomeState.NEEDS_TAP, HomeState.NOT_RESPONDING -> MainButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {
             MainButton(stringResource(R.string.home_try_again), { retryWireless(context, connection) })

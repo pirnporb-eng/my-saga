@@ -30,3 +30,5 @@ usbmon-*.log
 
 # raw device logcat dumps (contain car/device IDs)
 cl*.txt
+simulator/*.syso
+*.exe

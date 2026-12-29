@@ -11,6 +11,7 @@ object TripMeter {
     private var loaded: Trips? = null
     private var before: Location? = null
     private var savedAt = 0L
+    private var paused = false
 
     fun trips(context: Context): Trips = loaded ?: load(context).also { loaded = it }
 
@@ -42,6 +43,15 @@ object TripMeter {
         save(context)
     }
 
+    /** A test with a computer counts too, but nothing of it is kept. */
+    fun pause(context: Context, test: Boolean) {
+        if (test == paused) return
+        if (test) save(context)
+        paused = test
+        before = null
+        loaded = null
+    }
+
     private fun store(context: Context) = context.getSharedPreferences("trips", Context.MODE_PRIVATE)
 
     // Android's store has no decimals this exact, so the metres are kept as text.
@@ -60,6 +70,7 @@ object TripMeter {
     }
 
     private fun save(context: Context) {
+        if (paused) return
         val now = trips(context)
         savedAt = System.currentTimeMillis()
         store(context).edit()

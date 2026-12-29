@@ -247,4 +247,19 @@
     <string name="parked_switch">حفظ مكان ركن السيارة</string>
     <string name="parked_switch_body">عند فصل الكابل. صورة الخريطة واسم الشارع من الإنترنت</string>
     <string name="about_map">صورة الخريطة من مساهمي OpenStreetMap</string>
+    <string name="computer_title">الاختبار على الكمبيوتر</string>
+    <string name="computer_row_body">بدون سيارة. برنامج ويندوز يعمل كشاشة السيارة</string>
+    <string name="computer_off_title">جرّب بدون السيارة</string>
+    <string name="computer_off_body">تظهر شاشة السيارة على كمبيوتر ويندوز، وتستخدم الماوس بدل إصبعك.</string>
+    <string name="computer_start">بدء الاختبار</string>
+    <string name="computer_code_body">اكتب هذا الرمز في My Saga Car Simulator على الكمبيوتر.</string>
+    <string name="computer_step_wifi">صِل الهاتف والكمبيوتر بنفس شبكة Wi-Fi</string>
+    <string name="computer_step_open">افتح My Saga Car Simulator على الكمبيوتر</string>
+    <string name="computer_step_code">اكتب الرمز لتظهر شاشة السيارة</string>
+    <string name="computer_address">إذا لم يجد الكمبيوتر الهاتف، اكتب هذا العنوان فيه: %1$s</string>
+    <string name="computer_on_title">متصل بالكمبيوتر</string>
+    <string name="computer_on_body">لا تُحسب الرحلات وعداد المسافة أثناء الاختبار.</string>
+    <string name="computer_waiting">في انتظار الكمبيوتر</string>
+    <string name="computer_car_title">السيارة متصلة</string>
+    <string name="computer_car_body">افصل الهاتف عن السيارة أولًا.</string>
 </resources>

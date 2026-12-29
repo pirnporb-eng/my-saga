@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>My Saga Car Simulator</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { height: 100vh; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 0, #262b36, #0b0d12 70%);
+    color: #f4f5f7; font: 16px/1.45 "Segoe UI Variable", "Segoe UI", Inter, sans-serif; user-select: none }
+  button, input, select { font: inherit; color: inherit }
+  button { border: 0; border-radius: 99px; padding: 11px 22px; background: #ffffff1f; font-weight: 600; cursor: pointer }
+  button:hover { background: #ffffff30 }
+  button.main { background: #0a62f0 }
+  button.main:hover { background: #2a7aff }
+  button:disabled { opacity: .5; cursor: default }
+  :focus-visible { outline: 3px solid #6aa5ff; outline-offset: 2px }
+  .dash { flex: 1; min-height: 0; padding: 26px 26px 0; display: flex; align-items: center; justify-content: center }
+  .frame { padding: 16px; border-radius: 26px; background: #05060a; box-shadow: 0 0 0 1.5px #3a404c, 0 24px 60px #000a; line-height: 0 }
+  canvas { border-radius: 12px; background: #000; cursor: pointer; touch-action: none; display: block }
+  .frame { position: relative } #wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; color: #a9b0bd; pointer-events: none }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 30px; padding: 20px 26px 24px }
+  .speed { display: flex; align-items: center; gap: 14px }
+  .speed output { width: 92px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums }
+  input[type=range] { width: 260px; accent-color: #0a62f0 }
+  .small { font-size: 14px; color: #a9b0bd }
+  select { background: #1d212a; border: 1px solid #3a404c; border-radius: 10px; padding: 7px 10px }
+  .start { margin: auto; width: min(560px, 92vw); padding: 34px 38px; border-radius: 28px; background: #171a22; box-shadow: 0 0 0 1.5px #2c313c }
+  h1 { font-size: 27px; line-height: 1.2; margin-bottom: 18px }
+  ol { padding-left: 22px; color: #d5d9e1 } li { margin-bottom: 8px }
+  form { margin-top: 22px; display: flex; gap: 14px }
+  #code { width: 190px; font-size: 30px; letter-spacing: 12px; text-align: center; padding: 8px 6px 8px 18px }
+  form input, details input { background: #0b0d12; border: 1.5px solid #3a404c; border-radius: 14px }
+  form .main { flex: 1; border-radius: 14px; font-size: 18px }
+  #message { min-height: 48px; margin-top: 16px; color: #ffb454 }
+  details { margin-top: 4px } summary { cursor: pointer } details input { margin-top: 10px; padding: 9px 12px; width: 220px }
+  [hidden] { display: none !important }
+</style>
+
+<div class="start" id="start">
+  <h1>My Saga Car Simulator</h1>
+  <ol>
+    <li>Put your phone and this computer on the same Wi-Fi.</li>
+    <li>On the phone, open <b>My Saga</b>, then <b>Settings</b>, then <b>Test on a computer</b>, and tap <b>Start the test</b>.</li>
+    <li>Type the code from the phone here.</li>
+  </ol>
+  <form id="form">
+    <input id="code" aria-label="Code from the phone" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autofocus autocomplete="off">
+    <button class="main" id="go">Plug in</button>
+  </form>
+  <div id="message" role="status"></div>
+  <details>
+    <summary class="small">The phone isn't found?</summary>
+    <p class="small" style="margin-top:8px">Type the address that My Saga shows below the code. If that doesn't help, turn on the phone's hotspot and connect this computer to it.</p>
+    <input id="address" aria-label="The phone's address" placeholder="192.168.1.20" autocomplete="off">
+  </details>
+</div>
+
+<div class="dash" id="dash" hidden><div class="frame"><canvas id="screen"></canvas><div id="wait">Waiting for the phone's picture…</div></div></div>
+<div class="bar" id="bar" hidden>
+  <label class="speed">Speed <input type="range" id="speed" min="0" max="140" step="5" value="0"><output id="kmh">0 km/h</output></label>
+  <button id="stop">Stop the car</button>
+  <button id="unplug">Pull out the cable</button>
+  <label>Screen <select id="size">
+    <option value="0x0">Your car's</option><option>800x480</option><option>1024x600</option><option>1280x720</option><option>1920x720</option>
+  </select></label>
+  <span class="small" id="rate"></span>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+const canvas = $('screen'), paint = canvas.getContext('2d')
+let link, code = '', address = '', size = '0x0', connected = false, decoder, waitingForKey = true, settings = null, clock = 0, shown = 0, received = 0
+
+function say(words) { $('message').textContent = words }
+function send(order) { if (link?.readyState === 1) link.send(JSON.stringify(order)) }
+
+function openLink() {
+  link = new WebSocket(location.href.replace('http', 'ws') + 'car')
+  link.binaryType = 'arraybuffer'
+  link.onmessage = e => typeof e.data === 'string' ? hear(JSON.parse(e.data)) : see(new Uint8Array(e.data))
+  link.onclose = () => { leave('The simulator has stopped. Close this window and open it again.'); $('go').disabled = true }
+}
+
+function plugIn() {
+  const [width, height] = size.split('x').map(Number)
+  $('go').disabled = $('unplug').disabled = true
+  say('Looking for your phone…')
+  send({ do: 'plug in', code, address, width, height })
+}
+
+function hear(news) {
+  $('go').disabled = $('unplug').disabled = false
+  if (news.state === 'connected') return enter(news)
+  if (news.state === 'ended') { if (connected) leave('The phone stopped the test, or the Wi-Fi was lost. Type the code to plug in again.'); return }
+  leave({
+    'wrong code': 'That code is not right. Check the four numbers on the phone.',
+    'no phone': 'Your phone was not found. Is the code still on its screen, and is it on the same Wi-Fi?',
+  }[news.state] ?? 'It didn\'t work: ' + news.detail)
+}
+
+function enter({ width, height }) {
+  connected = true
+  canvas.width = width; canvas.height = height
+  resetDecoder()
+  say('')
+  $('wait').hidden = false
+  $('start').hidden = true; $('dash').hidden = $('bar').hidden = false
+  setSpeed(0)
+  fit()
+}
+
+function leave(words) {
+  connected = false
+  resetDecoder()
+  $('start').hidden = false; $('dash').hidden = $('bar').hidden = true
+  say(words)
+}
+
+// --- the picture ---
+
+function resetDecoder() {
+  if (decoder && decoder.state !== 'closed') decoder.close()
+  decoder = null; settings = null; waitingForKey = true
+}
+
+/** The kinds of H.264 parts in a message: 7 and 8 are settings, 5 is a complete picture, 1 is a change. */
+function parts(bytes) {
+  const kinds = []
+  for (let i = 0; i + 3 < bytes.length; i++) {
+    if (bytes[i] === 0 && bytes[i + 1] === 0 && bytes[i + 2] === 1) {
+      const kind = bytes[i + 3] & 31
+      kinds.push({ kind, at: i + 3 })
+      if (kind === 1 || kind === 5) break // the picture is the last part
+      i += 3
+    }
+  }
+  return kinds
+}
+
+function see(bytes) {
+  if (!connected) return
+  const found = parts(bytes)
+  const sps = found.find(p => p.kind === 7), isKey = found.some(p => p.kind === 5), isPicture = isKey || found.some(p => p.kind === 1)
+  if (sps) {
+    const codec = 'avc1.' + [1, 2, 3].map(n => bytes[sps.at + n].toString(16).padStart(2, '0')).join('')
+    if (!decoder || decoder.codec !== codec) startDecoder(codec)
+    waitingForKey = true
+  }
+  if (!isPicture) { settings = bytes; return }
+  received++
+  if (!decoder || (waitingForKey && !isKey)) return
+  let data = bytes
+  if (isKey && settings && !sps) {
+    data = new Uint8Array(settings.length + bytes.length)
+    data.set(settings); data.set(bytes, settings.length)
+  }
+  waitingForKey = false
+  decoder.decode(new EncodedVideoChunk({ type: isKey ? 'key' : 'delta', timestamp: clock += 13333, data }))
+}
+
+function startDecoder(codec) {
+  if (!('VideoDecoder' in window)) return leave('This browser can\'t show the video. Install Microsoft Edge or Google Chrome, and open the simulator again.')
+  if (decoder && decoder.state !== 'closed') decoder.close()
+  const mine = decoder = new VideoDecoder({
+    output: frame => {
+      if (mine === decoder) { paint.drawImage(frame, 0, 0, canvas.width, canvas.height); shown++; $('wait').hidden = true }
+      frame.close()
+    },
+    error: () => { if (mine === decoder) { startDecoder(codec); waitingForKey = true; send({ do: 'key frame' }) } },
+  })
+  decoder.codec = codec
+  decoder.configure({ codec, optimizeForLatency: true })
+}
+
+setInterval(() => { $('rate').textContent = shown + ' fps'; shown = 0 }, 1000)
+
+function fit() {
+  const room = $('dash').getBoundingClientRect()
+  const scale = Math.min((room.width - 84) / canvas.width, (room.height - 60) / canvas.height)
+  canvas.style.width = canvas.width * scale + 'px'
+  canvas.style.height = canvas.height * scale + 'px'
+}
+addEventListener('resize', fit)
+
+// --- the mouse is the finger ---
+
+let finger = false, last = 0
+function touch(kind, e) {
+  const box = canvas.getBoundingClientRect()
+  const place = (v, from, long, most) => Math.max(0, Math.min(most - 1, Math.round((v - from) / long * most)))
+  send({ do: 'touch', kind, x: place(e.clientX, box.left, box.width, canvas.width), y: place(e.clientY, box.top, box.height, canvas.height) })
+}
+canvas.onpointerdown = e => { if (e.button) return; finger = true; canvas.setPointerCapture(e.pointerId); touch(2, e) }
+canvas.onpointermove = e => { if (finger && e.timeStamp - last > 8) { last = e.timeStamp; touch(3, e) } }
+canvas.onpointerup = canvas.onpointercancel = e => { if (finger) { finger = false; touch(1, e) } }
+canvas.oncontextmenu = e => e.preventDefault()
+
+// --- the driving ---
+
+function setSpeed(kmh) { $('speed').value = kmh; $('kmh').value = kmh + ' km/h'; send({ do: 'speed', kmh }) }
+$('speed').oninput = e => setSpeed(+e.target.value)
+$('stop').onclick = () => setSpeed(0)
+$('unplug').onclick = () => { send({ do: 'unplug' }); leave('The cable is out. To plug in again, tap Start the test on your phone and type the new code.'); $('code').value = ''; $('code').focus() }
+$('size').onchange = e => { size = e.target.value; plugIn() }
+$('form').onsubmit = e => { e.preventDefault(); code = $('code').value; address = $('address').value.trim(); plugIn() }
+openLink()
+</script>
+</html>

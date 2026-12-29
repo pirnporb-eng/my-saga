@@ -27,6 +27,8 @@ class CarSession(
     private val keepAndroidAuto: Boolean = false,
     /** Once a month, a fresh connection shows the support page before Android Auto. */
     private val showSupportPage: Boolean = false,
+    /** The car simulator on a computer plays the car. */
+    private val computer: java.net.InetAddress? = null,
     private val onEnded: (String) -> Unit,
 ) : MirrorHost {
 
@@ -89,7 +91,7 @@ class CarSession(
     /** The same channels over the car's Wi-Fi Direct TCP connections; the car shows up on its first CLIENT_INFO. */
     fun startWireless() {
         features.start()
-        transport = SocketTransport(logger, channels(), ::onTransportClosed).also { it.start() }
+        transport = SocketTransport(logger, channels(), computer, ::onTransportClosed).also { it.start() }
     }
 
     private fun channels(): (String) -> AdbTransport.StreamHandler? {
@@ -426,7 +428,7 @@ class CarSession(
         this.config = config
         CarScreenInfo.update(config.width, config.height, config.wantFps)
         val fps = if (config.wantFps > 0) config.wantFps else dev.caraalink.settings.AppSettings.frameRate(context)
-        if (config.width > 0 && config.height > 0) {
+        if (config.width > 0 && config.height > 0 && computer == null) {
             dev.caraalink.settings.AppSettings.setLastCarScreen(context, config.width, config.height, config.wantFps)
         }
         // The car's own request, as CarbitLink sends it; the setting only covers a car that asks for none.

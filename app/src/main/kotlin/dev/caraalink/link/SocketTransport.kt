@@ -24,6 +24,8 @@ interface CarTransport {
 class SocketTransport(
     private val logger: DiagnosticLogger,
     private val handlerFor: (service: String) -> AdbTransport.StreamHandler?,
+    /** Set for a test with a computer: only this one may connect. */
+    private val onlyFrom: java.net.InetAddress? = null,
     private val onClosed: (reason: String) -> Unit,
 ) : CarTransport {
 
@@ -62,7 +64,7 @@ class SocketTransport(
         while (running.get()) {
             val socket = try { server.accept() } catch (e: IOException) { break }
             val iface = runCatching { java.net.NetworkInterface.getByInetAddress(socket.localAddress)?.name }.getOrNull()
-            if (!acceptsInterface(iface)) {
+            if (if (onlyFrom != null) socket.inetAddress != onlyFrom else !acceptsInterface(iface)) {
                 logger.log("refused tcp:$port from ${socket.remoteSocketAddress} on $iface")
                 runCatching { socket.close() }
                 continue

@@ -285,4 +285,19 @@
     <string name="parked_switch">Save my parking spot</string>
     <string name="parked_switch_body">When you pull out the cable. The map picture and the street name come from the internet</string>
     <string name="about_map">Map picture by OpenStreetMap contributors</string>
+    <string name="computer_title">Test on a computer</string>
+    <string name="computer_row_body">No car needed. A Windows program plays the car</string>
+    <string name="computer_off_title">Try it without the car</string>
+    <string name="computer_off_body">The car screen opens on your Windows computer. You click with the mouse, as if it is your finger.</string>
+    <string name="computer_start">Start the test</string>
+    <string name="computer_code_body">Type this code in My Saga Car Simulator on your computer.</string>
+    <string name="computer_step_wifi">Put the phone and the computer on the same Wi-Fi</string>
+    <string name="computer_step_open">Open My Saga Car Simulator on the computer. It comes with each My Saga release on GitHub</string>
+    <string name="computer_step_code">Type the code. The car screen opens</string>
+    <string name="computer_address">If the computer can\'t find the phone, type this address there: %1$s</string>
+    <string name="computer_on_title">Connected to the computer</string>
+    <string name="computer_on_body">Your trips and odometer don\'t count during the test.</string>
+    <string name="computer_waiting">Waiting for the computer</string>
+    <string name="computer_car_title">The car is connected</string>
+    <string name="computer_car_body">Unplug the phone from the car first.</string>
 </resources>

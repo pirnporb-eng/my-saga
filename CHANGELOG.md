@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0] - 2026-12-30
+
+### Added
+- Test on a computer: My Saga Car Simulator for Windows shows the car screen over Wi-Fi, with the mouse as your finger and a slider for the speed
+
+### Fixed
+- My Saga could close by itself when the car screen disconnected in the middle of a picture
+
 ## [0.8.0] - 2026-12-29
 
 ### Added

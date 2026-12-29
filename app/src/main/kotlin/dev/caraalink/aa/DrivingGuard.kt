@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import dev.caraalink.computer.PretendDrive
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
@@ -30,7 +31,7 @@ class DrivingGuard(
     // Android 10 still calls the older methods, and a lambda would leave them out.
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            if (!location.hasSpeed()) return
+            if (!location.hasSpeed() || PretendDrive.speed != null) return
             policy.onSpeed(location.speed, SystemClock.elapsedRealtime())
             publish()
         }
@@ -43,8 +44,10 @@ class DrivingGuard(
     // Opening the app mid-session can give the service location access, so keep looking.
     private val tick = object : Runnable {
         override fun run() {
+            val pretend = PretendDrive.speed
             val allowed = allowed()
-            policy.onAccess(allowed)
+            policy.onAccess(allowed || pretend != null)
+            if (pretend != null) policy.onSpeed(pretend, SystemClock.elapsedRealtime())
             if (allowed && !listening) listen()
             if (!allowed && listening) unlisten()
             publish()
