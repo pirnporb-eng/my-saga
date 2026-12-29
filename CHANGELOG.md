@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.2] - 2026-12-30
+
+### Fixed
+- Without a cable: with 0.12.1 the two phones didn't link. The linking works like in 0.12.0 again, without the tiny packets that kept the Wi-Fi awake
+- "Update" said to unplug the phone while My Saga was only looking for the car
+
 ## [0.12.1] - 2026-12-30
 
 ### Changed

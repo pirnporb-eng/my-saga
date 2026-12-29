@@ -8,8 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.caraalink.R
-import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionStateHolder
+import dev.caraalink.ui.mustNotUpdate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,7 +142,7 @@ class Updater(
         }
     }
 
-    private fun isCarConnected() = ConnectionStateHolder.snapshot.link != CarLink.NONE
+    private fun isCarConnected() = mustNotUpdate(ConnectionStateHolder.snapshot)
 
     fun cancel() {
         job?.cancel()

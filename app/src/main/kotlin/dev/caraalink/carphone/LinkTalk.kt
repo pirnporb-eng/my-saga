@@ -2,8 +2,6 @@ package dev.caraalink.carphone
 
 import java.io.IOException
 import java.io.InputStream
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -62,26 +60,10 @@ class LinkTalk(private val socket: Socket, private val listener: Listener) {
         socket.soTimeout = SILENCE_MS
         socket.tcpNoDelay = true
         thread(name = "LinkTalk-read", isDaemon = true) { read() }
-        thread(name = "LinkTalk-awake", isDaemon = true) { keepAwake() }
         thread(name = "LinkTalk-beat", isDaemon = true) {
             while (!closed.get()) {
                 say("PING ${System.nanoTime()}")
                 Thread.sleep(BEAT_MS)
-            }
-        }
-    }
-
-    /**
-     * Wi-Fi naps between packets, and one that arrives during a nap waits for the next wake-up, up to 100 ms or more.
-     * A tiny packet every few milliseconds leaves no time to nap. Nobody reads them.
-     */
-    private fun keepAwake() {
-        val line = runCatching { DatagramSocket(InetSocketAddress(local, PORT)) }.recoverCatching { DatagramSocket() }.getOrNull() ?: return
-        line.use {
-            val nothing = DatagramPacket(ByteArray(1), 1, remote, PORT)
-            while (!closed.get()) {
-                runCatching { line.send(nothing) } // the Wi-Fi may be away for a moment
-                Thread.sleep(AWAKE_MS)
             }
         }
     }
@@ -138,7 +120,6 @@ class LinkTalk(private val socket: Socket, private val listener: Listener) {
     companion object {
         const val PORT = 10924
         private const val BEAT_MS = 1_000L
-        private const val AWAKE_MS = 10L
         private const val SILENCE_MS = 5_000
     }
 }

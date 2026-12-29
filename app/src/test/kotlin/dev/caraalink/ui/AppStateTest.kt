@@ -1,6 +1,7 @@
 package dev.caraalink.ui
 
 import dev.caraalink.connection.CarLink
+import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
 import org.junit.Assert.assertEquals
@@ -62,7 +63,7 @@ class AppStateTest {
 
     @Test
     fun autoConnectNeverBesideACableSession() {
-        val cableAfterRetry = ConnectionSnapshot(phase = dev.caraalink.connection.ConnectionPhase.STREAMING)
+        val cableAfterRetry = ConnectionSnapshot(phase = ConnectionPhase.STREAMING)
         assertFalse(shouldAutoConnect(cableAfterRetry, hasRememberedCar = true))
     }
 
@@ -72,5 +73,17 @@ class AppStateTest {
         val remembered = dev.caraalink.wireless.RememberedCar("Car A", "02:aa:aa:aa:aa:aa")
         assertEquals(picked, carToRetry(ConnectionSnapshot(target = picked), remembered))
         assertEquals(remembered, carToRetry(ConnectionSnapshot(), remembered))
+    }
+
+    @Test
+    fun aSearchDoesNotStopAnUpdate() {
+        fun now(link: CarLink, phase: ConnectionPhase) =
+            mustNotUpdate(ConnectionSnapshot(link = link, phase = phase))
+        val searching = ConnectionPhase.DISCONNECTED
+        val streaming = ConnectionPhase.STREAMING
+        assertFalse(now(CarLink.NONE, searching))
+        assertFalse(now(CarLink.WIRELESS, searching))
+        assertTrue(now(CarLink.WIRELESS, streaming))
+        assertTrue(now(CarLink.CABLE, searching))
     }
 }

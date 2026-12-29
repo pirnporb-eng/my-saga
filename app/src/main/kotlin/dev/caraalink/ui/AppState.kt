@@ -38,6 +38,10 @@ fun shouldAutoConnect(snapshot: ConnectionSnapshot, hasRememberedCar: Boolean): 
 fun isRepeatedAttach(redelivered: Boolean, snapshot: ConnectionSnapshot): Boolean =
     redelivered && snapshot.link == CarLink.CABLE
 
+/** Installing an update closes the app. A search that hasn't found a car yet may be cut off, a cable or a running picture not. */
+fun mustNotUpdate(snapshot: ConnectionSnapshot): Boolean =
+    snapshot.link == CarLink.CABLE || (snapshot.link != CarLink.NONE && snapshot.phase.isCarConnected())
+
 fun ConnectionPhase.isCarConnected(): Boolean =
     this == ConnectionPhase.ATTACHED || this == ConnectionPhase.STREAMING || this == ConnectionPhase.RECONNECTING
 
