@@ -1,5 +1,8 @@
 # Changelog
 
+## [Car simulator 0.10.1] - 2026-12-30
+- Fixed: plugging in again more than 10 seconds after unplugging kept searching until the program was restarted. The phone app is unchanged.
+
 ## [0.10.0] - 2026-12-30
 
 ### Added

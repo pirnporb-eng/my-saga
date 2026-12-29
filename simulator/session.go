@@ -29,21 +29,35 @@ type news struct {
 	Detail string `json:"detail,omitempty"`
 }
 
+// windowPatience is how long the window may take to accept one message.
+var windowPatience = 10 * time.Second
+
+// window is the page that shows the car. News and pictures come from different places, so they take turns.
+type window struct {
+	conn    *websocket.Conn
+	writing sync.Mutex
+}
+
+func (w *window) tell(n news) {
+	w.writing.Lock()
+	defer w.writing.Unlock()
+	// Without a new time limit the one of the last picture still counts, and after it nothing gets through any more.
+	w.conn.SetWriteDeadline(time.Now().Add(windowPatience))
+	w.conn.WriteJSON(n)
+}
+
+func (w *window) show(frame []byte) error {
+	w.writing.Lock()
+	defer w.writing.Unlock()
+	w.conn.SetWriteDeadline(time.Now().Add(windowPatience))
+	return w.conn.WriteMessage(websocket.BinaryMessage, frame)
+}
+
 func serveWindow(conn *websocket.Conn) {
 	defer conn.Close()
 	conn.SetReadLimit(4096)
-	var writing sync.Mutex
-	tell := func(n news) {
-		writing.Lock()
-		defer writing.Unlock()
-		conn.WriteJSON(n)
-	}
-	show := func(frame []byte) error {
-		writing.Lock()
-		defer writing.Unlock()
-		conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-		return conn.WriteMessage(websocket.BinaryMessage, frame)
-	}
+	w := &window{conn: conn}
+	tell, show := w.tell, w.show
 
 	var current *car
 	unplug := func() {
