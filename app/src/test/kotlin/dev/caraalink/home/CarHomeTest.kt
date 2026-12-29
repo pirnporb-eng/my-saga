@@ -4,7 +4,9 @@ import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarDisplay.Mode
 import dev.caraalink.video.CarScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CarHomeTest {
@@ -19,6 +21,14 @@ class CarHomeTest {
     fun `an old speed is not shown`() {
         GpsSpeed.update(metresPerSecond = 25f, now = 1_000)
         assertNull(GpsSpeed.kmh(now = 7_000))
+    }
+
+    @Test
+    fun `widgets can be moved only at a known low speed`() {
+        assertTrue(CarHomePage.isStanding(0))
+        assertTrue(CarHomePage.isStanding(3))
+        assertFalse(CarHomePage.isStanding(4))
+        assertFalse(CarHomePage.isStanding(null))
     }
 
     @Test

@@ -100,7 +100,7 @@ By default (`phone_direct`) Android Auto leaves music on the phone, whose Blueto
 - No video from a new feature while the car moves. No editing while the car moves.
 - **Unknown speed counts as moving.** Missing, old or refused GPS must lock.
 - A feature for parked use must stay locked while driving *and* when the speed disappears. Test both.
-- The present code does not fully follow the unknown-speed rule: see S1 and S2 in `PROJECT_AUDIT.md`. Don't copy that pattern (`kmh() ?: 0`).
+- `DrivingPolicy` starts locked and locks again after 5 s without a speed. Never turn an unknown speed into 0 (`kmh() ?: 0`). `CarHomePage.isStanding` shows the right check.
 - "Allow typing while moving" is an existing choice of the owner, off by default. Don't extend it or add others like it.
 
 ## 5. Look and use on the car screen
@@ -124,7 +124,7 @@ Needs JDK 17+, Android SDK 34 (`ANDROID_HOME`), Go 1.27+ for the simulator. Grad
 
 ```bash
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest          # 136 tests at 0.10.0
+./gradlew testDebugUnitTest          # 139 tests
 (cd simulator && go vet ./... && go test ./...)   # 4 tests at 0.10.1
 ```
 

@@ -48,6 +48,7 @@ class DrivingGuard(
             val allowed = allowed()
             policy.onAccess(allowed || pretend != null)
             if (pretend != null) policy.onSpeed(pretend, SystemClock.elapsedRealtime())
+            policy.lockIfQuiet(SystemClock.elapsedRealtime())
             if (allowed && !listening) listen()
             if (!allowed && listening) unlisten()
             publish()

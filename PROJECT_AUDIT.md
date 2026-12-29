@@ -11,6 +11,8 @@ How sure each statement is:
 
 Paths without a prefix are below `app/src/main/kotlin/dev/caraalink/`.
 
+> **Update:** S1 and S2 were changed after this audit, on the branch `develop` (139 Kotlin tests pass). They still need a try in the simulator and on a real drive. The text below describes the code before that change.
+
 ## Summary
 
 - The app builds, and all 140 automatic tests pass. The base is good: clear pipeline, careful protocol comments, bounded queues, sensible retry limits.

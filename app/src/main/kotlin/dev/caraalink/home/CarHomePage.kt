@@ -79,7 +79,7 @@ class CarHomePage(
 
     /** Called every second while the page can be seen. */
     fun refresh() {
-        if (board.editing && (GpsSpeed.kmh() ?: 0) > STOPPED_KMH) stopEditing()
+        if (board.editing && !isStanding(GpsSpeed.kmh())) stopEditing()
         board.refresh()
     }
 
@@ -117,7 +117,7 @@ class CarHomePage(
     /** Only while the car stands still, because arranging widgets takes the eyes off the road. */
     private fun mayEdit(): Boolean {
         val kmh = GpsSpeed.kmh()
-        if (kmh != null && kmh <= STOPPED_KMH) return true
+        if (isStanding(kmh)) return true
         buttons.visibility = GONE
         say(if (kmh == null) "Waiting for GPS" else "Stop the car first")
         return false
@@ -160,10 +160,13 @@ class CarHomePage(
         choices = null
     }
 
-    private companion object {
-        const val TITLE = "Move your widgets"
-        const val STOPPED_KMH = 3
-        val GLASS = Color.parseColor("#4DFFFFFF")
-        val BLUE = Color.parseColor("#0A62F0")
+    internal companion object {
+        private const val TITLE = "Move your widgets"
+        private const val STOPPED_KMH = 3
+        private val GLASS = Color.parseColor("#4DFFFFFF")
+        private val BLUE = Color.parseColor("#0A62F0")
+
+        /** An unknown speed counts as driving. */
+        fun isStanding(kmh: Int?) = kmh != null && kmh <= STOPPED_KMH
     }
 }
