@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.12.0] - 2026-12-30
+
+### Added
+- "Without a cable" in Settings, a first test version: a spare phone stays plugged into the car and passes everything on to your own phone over the phones' own Wi-Fi. Not tested in a car yet
+- The same two phones can be tried at home with the car simulator
+- A warning when the phone in the car gets too hot
+
+### Fixed
+- Reconnecting right after a disconnect could find the phone's door still closed
+
 ## [0.11.0] - 2026-12-30
 
 ### Added

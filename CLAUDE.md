@@ -10,7 +10,7 @@ My Saga is an Android phone app. It shows Android Auto on the original screen of
 | | |
 |---|---|
 | Package / code namespace | `app.mysaga` / `dev.caraalink` (kept from the original project) |
-| Version | 0.11.0, versionCode 13 |
+| Version | 0.12.0, versionCode 14 |
 | Car screen | about 1024 x 600, right-hand drive, the car is the USB **host** |
 | Phone | Android 10+ (minSdk 29), target and compile SDK 34 |
 | Sound | the phone's own Bluetooth to the car, not the USB link |
